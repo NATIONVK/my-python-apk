@@ -16,6 +16,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_city()
 	_build_street_lighting()
+	_build_map_details()
 	_build_landmarks()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
@@ -61,7 +62,7 @@ func _build_map_ground() -> void:
 		_add_box(Vector3(0, 0.015, sidewalk_offset), Vector3(MAP_SIZE, 0.08, 14), Color(0.045, 0.05, 0.085), false)
 
 func _build_roads() -> void:
-	# Three north-south and three east-west roads form a navigable city grid.
+	# Five north-south and five east-west roads form a navigable city grid.
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		_add_box(Vector3(road_offset, 0.025, 0), Vector3(ROAD_WIDTH, 0.06, MAP_SIZE), Color(0.025, 0.032, 0.055), false)
 		_add_box(Vector3(0, 0.03, road_offset), Vector3(MAP_SIZE, 0.06, ROAD_WIDTH), Color(0.025, 0.032, 0.055), false)
@@ -165,6 +166,100 @@ func _build_street_lighting() -> void:
 func _add_street_lamp(pos: Vector3) -> void:
 	_add_box(pos + Vector3(0, 2.2, 0), Vector3(0.16, 4.4, 0.16), Color(0.12, 0.15, 0.24), false)
 	_add_glow_box(pos + Vector3(0, 4.45, 0), Vector3(0.75, 0.14, 0.75), CYAN)
+
+
+func _build_map_details() -> void:
+	# Pedestrian crossings at every road intersection.
+	for road_x in [-200.0, -100.0, 0.0, 100.0, 200.0]:
+		for road_z in [-200.0, -100.0, 0.0, 100.0, 200.0]:
+			for side in [-1.0, 1.0]:
+				for stripe in range(3):
+					var stripe_offset := float(stripe - 1) * 1.8
+					_add_box(Vector3(road_x + stripe_offset, 0.105, road_z + side * 9.0), Vector3(1.05, 0.035, 13.0), Color(0.62, 0.72, 0.88), false)
+					_add_box(Vector3(road_x + side * 9.0, 0.105, road_z + stripe_offset), Vector3(13.0, 0.035, 1.05), Color(0.62, 0.72, 0.88), false)
+
+	# Small green pockets and street furniture make the sidewalks feel inhabited.
+	for point in [
+		Vector3(-14, 0, -150), Vector3(14, 0, -150),
+		Vector3(-14, 0, -50), Vector3(14, 0, -50),
+		Vector3(-14, 0, 50), Vector3(14, 0, 50),
+		Vector3(-14, 0, 150), Vector3(14, 0, 150),
+		Vector3(-150, 0, 14), Vector3(150, 0, 14)
+	]:
+		_add_planter(point)
+
+	_add_bus_stop(Vector3(-18, 0, 78), CYAN, "RESIDENTIAL TRANSIT")
+	_add_bus_stop(Vector3(18, 0, -78), MAGENTA, "NIGHTLINE TRANSIT")
+	_add_bench(Vector3(-18, 0, -22), 0.0)
+	_add_bench(Vector3(18, 0, 22), 180.0)
+	_add_bench(Vector3(-118, 0, 22), 90.0)
+	_add_bench(Vector3(118, 0, -22), -90.0)
+
+func _add_planter(pos: Vector3) -> void:
+	_add_box(pos + Vector3(0, 0.32, 0), Vector3(2.8, 0.64, 2.8), Color(0.035, 0.12, 0.11), true)
+	_add_box(pos + Vector3(0, 0.68, 0), Vector3(2.35, 0.12, 2.35), Color(0.12, 0.22, 0.16), false)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.18
+	trunk_mesh.height = 1.5
+	trunk.mesh = trunk_mesh
+	trunk.position = pos + Vector3(0, 1.45, 0)
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.18, 0.12, 0.10)
+	trunk.material_override = trunk_material
+	add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 0.85
+	crown_mesh.height = 1.7
+	crown.mesh = crown_mesh
+	crown.position = pos + Vector3(0, 2.55, 0)
+	var crown_material := StandardMaterial3D.new()
+	crown_material.albedo_color = Color(0.035, 0.28, 0.20)
+	crown_material.emission_enabled = true
+	crown_material.emission = Color(0.015, 0.12, 0.09)
+	crown_material.emission_energy_multiplier = 0.6
+	crown.material_override = crown_material
+	add_child(crown)
+
+func _add_bus_stop(pos: Vector3, neon: Color, stop_name: String) -> void:
+	_add_box(pos + Vector3(0, 1.45, 0), Vector3(5.2, 0.12, 2.2), Color(0.035, 0.045, 0.09), true)
+	for x_offset in [-2.35, 2.35]:
+		for z_offset in [-0.9, 0.9]:
+			_add_box(pos + Vector3(x_offset, 0.8, z_offset), Vector3(0.12, 1.6, 0.12), Color(0.12, 0.16, 0.24), true)
+	_add_box(pos + Vector3(0, 0.95, -0.92), Vector3(4.5, 1.1, 0.08), Color(0.035, 0.09, 0.14), false)
+	_add_glow_box(pos + Vector3(0, 2.0, 0), Vector3(4.8, 0.08, 1.8), neon)
+	var sign := Label3D.new()
+	sign.text = stop_name
+	sign.font_size = 28
+	sign.pixel_size = 0.009
+	sign.modulate = neon
+	sign.position = pos + Vector3(0, 2.45, -1.05)
+	add_child(sign)
+
+func _add_bench(pos: Vector3, rotation_y: float) -> void:
+	var bench := Node3D.new()
+	bench.position = pos
+	bench.rotation_degrees.y = rotation_y
+	add_child(bench)
+	_add_box_to(bench, Vector3(0, 0.58, 0), Vector3(2.4, 0.16, 0.65), Color(0.12, 0.16, 0.23))
+	_add_box_to(bench, Vector3(0, 1.05, -0.25), Vector3(2.4, 0.8, 0.14), Color(0.08, 0.12, 0.2))
+	for x_offset in [-0.9, 0.9]:
+		_add_box_to(bench, Vector3(x_offset, 0.28, 0), Vector3(0.12, 0.56, 0.5), Color(0.18, 0.2, 0.28))
+
+func _add_box_to(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.25
+	material.roughness = 0.55
+	mesh_instance.material_override = material
+	mesh_instance.position = pos
+	parent.add_child(mesh_instance)
 
 func _build_landmarks() -> void:
 	# Main hacker plaza and perimeter boundary.
