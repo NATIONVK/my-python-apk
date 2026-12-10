@@ -2,7 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
-const MAP_SIZE := 200.0
+const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
 
@@ -52,8 +52,8 @@ func _build_environment() -> void:
 
 func _build_map_ground() -> void:
 	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true)
-	# A 200m x 200m district with a connected grid of pedestrian blocks.
-	for road_offset in [-50.0, 0.0, 50.0]:
+	# A 500m x 500m district with a connected grid of pedestrian blocks.
+	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		var sidewalk_offset := road_offset + ROAD_WIDTH * 0.5 + 7.0
 		_add_box(Vector3(-sidewalk_offset, 0.015, 0), Vector3(14, 0.08, MAP_SIZE), Color(0.045, 0.05, 0.085), false)
 		_add_box(Vector3(sidewalk_offset, 0.015, 0), Vector3(14, 0.08, MAP_SIZE), Color(0.045, 0.05, 0.085), false)
@@ -65,7 +65,7 @@ func _build_roads() -> void:
 	for road_offset in [-50.0, 0.0, 50.0]:
 		_add_box(Vector3(road_offset, 0.025, 0), Vector3(ROAD_WIDTH, 0.06, MAP_SIZE), Color(0.025, 0.032, 0.055), false)
 		_add_box(Vector3(0, 0.03, road_offset), Vector3(MAP_SIZE, 0.06, ROAD_WIDTH), Color(0.025, 0.032, 0.055), false)
-		for step in range(-9, 10):
+		for step in range(-24, 25):
 			var distance := float(step) * 10.0
 			_add_box(Vector3(road_offset - 2.5, 0.07, distance), Vector3(0.14, 0.025, 3.8), Color(0.35, 0.42, 0.58), false)
 			_add_box(Vector3(road_offset + 2.5, 0.07, distance), Vector3(0.14, 0.025, 3.8), Color(0.35, 0.42, 0.58), false)
@@ -78,8 +78,8 @@ func _build_roads() -> void:
 
 func _build_city() -> void:
 	var building_index := 0
-	for x in [-75.0, -25.0, 25.0, 75.0]:
-		for z in [-75.0, -25.0, 25.0, 75.0]:
+	for x in [-150.0, -50.0, 50.0, 150.0]:
+		for z in [-150.0, -50.0, 50.0, 150.0]:
 			building_index += 1
 			var height := 10.0 + float((building_index * 7) % 5) * 3.0
 			var tint := Color(0.045 + float(building_index % 3) * 0.012, 0.05, 0.13 + float(building_index % 4) * 0.012)
@@ -99,8 +99,8 @@ func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> v
 
 func _build_street_lighting() -> void:
 	for road_offset in [-50.0, 0.0, 50.0]:
-		for step in range(-4, 5):
-			var distance := float(step) * 22.0
+		for step in range(-5, 6):
+			var distance := float(step) * 45.0
 			_add_street_lamp(Vector3(road_offset - 10.0, 0, distance))
 			_add_street_lamp(Vector3(road_offset + 10.0, 0, distance))
 			_add_street_lamp(Vector3(distance, 0, road_offset - 10.0))
@@ -111,17 +111,17 @@ func _add_street_lamp(pos: Vector3) -> void:
 	_add_glow_box(pos + Vector3(0, 4.45, 0), Vector3(0.75, 0.14, 0.75), CYAN)
 
 func _build_landmarks() -> void:
-	# Main hacker plaza and four district gateways.
+	# Main hacker plaza and perimeter boundary.
 	_add_box(Vector3(0, 0.11, 0), Vector3(5.2, 0.16, 5.2), Color(0.055, 0.045, 0.12), false)
 	_add_glow_box(Vector3(0, 0.23, 0), Vector3(4.2, 0.08, 4.2), PURPLE)
 	_add_box(Vector3(0, 2.1, 0), Vector3(0.28, 3.8, 0.28), Color(0.08, 0.12, 0.2), false)
 	_add_glow_box(Vector3(0, 4.05, 0), Vector3(1.6, 0.16, 1.6), MAGENTA)
-	_add_box(Vector3(0, 3, -98.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(0, 3, 98.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(-98.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(98.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
-	_add_glow_box(Vector3(0, 6.1, -97.9), Vector3(MAP_SIZE, 0.12, 0.12), CYAN)
-	_add_glow_box(Vector3(0, 6.1, 97.9), Vector3(MAP_SIZE, 0.12, 0.12), MAGENTA)
+	_add_box(Vector3(0, 3, -248.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
+	_add_box(Vector3(0, 3, 248.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
+	_add_box(Vector3(-248.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
+	_add_box(Vector3(248.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
+	_add_glow_box(Vector3(0, 6.1, -247.9), Vector3(MAP_SIZE, 0.12, 0.12), CYAN)
+	_add_glow_box(Vector3(0, 6.1, 247.9), Vector3(MAP_SIZE, 0.12, 0.12), MAGENTA)
 
 func _add_glow_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	_add_box(pos, size, color, false, true)
