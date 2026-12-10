@@ -23,6 +23,7 @@ func _ready() -> void:
 	_build_city_gates()
 	_build_neon_advertising()
 	_build_landmarks()
+	_build_city_life()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
 	player.position = Vector3(0, 0.15, 24)
@@ -433,3 +434,109 @@ func _add_box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: b
 		body.position = pos
 		body.add_child(collision)
 		add_child(body)
+
+
+var _city_clock := 0.0
+var _cars: Array[Node3D] = []
+var _people: Array[Node3D] = []
+var _signals: Array[MeshInstance3D] = []
+var _metro: Node3D
+var _sun: DirectionalLight3D
+
+func _build_city_life() -> void:
+	for i in range(6):
+		var person := Node3D.new()
+		add_child(person)
+		var capsule := MeshInstance3D.new()
+		var shape := CapsuleMesh.new()
+		shape.radius = 0.3
+		shape.height = 1.8
+		capsule.mesh = shape
+		capsule.position.y = 0.95
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = [CYAN, MAGENTA, PURPLE, Color.ORANGE, Color.GREEN, Color.DEEP_SKY_BLUE][i]
+		mat.emission_enabled = true
+		mat.emission = mat.albedo_color * 0.2
+		capsule.material_override = mat
+		person.add_child(capsule)
+		person.set_meta("origin", Vector3(-18 + (i % 3) * 18, 0, -30 + i * 12))
+		person.set_meta("phase", float(i) * 1.1)
+		_people.append(person)
+	for i in range(6):
+		var car := Node3D.new()
+		add_child(car)
+		var color: Color = [CYAN, MAGENTA, PURPLE, Color.ORANGE, Color.GREEN, Color.DEEP_SKY_BLUE][i]
+		_add_box_to(car, Vector3(0, 0.7, 0), Vector3(2.2, 0.8, 4.0), Color(0.025, 0.035, 0.075))
+		_add_box_to(car, Vector3(0, 1.25, 0), Vector3(1.6, 0.5, 1.8), Color(0.06, 0.16, 0.24))
+		_add_box_to(car, Vector3(-0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
+		_add_box_to(car, Vector3(0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
+		car.set_meta("x", [-200.0, -100.0, 0.0, 100.0, 200.0, 0.0][i])
+		car.set_meta("phase", float(i) * 72.0)
+		car.set_meta("direction", 1.0 if i % 2 == 0 else -1.0)
+		_cars.append(car)
+	for point in [Vector3(0,0,0), Vector3(100,0,100), Vector3(-100,0,-100), Vector3(100,0,-100)]:
+		for offset in [Vector3(-9,0,-9), Vector3(9,0,9)]:
+			var p: Vector3 = point + offset
+			_add_box(p + Vector3(0,2,0), Vector3(0.14,4,0.14), Color(0.12,0.15,0.22), false)
+			var lamp := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 0.3
+			lamp.mesh = sphere
+			var material := StandardMaterial3D.new()
+			material.emission_enabled = true
+			material.albedo_color = Color.RED
+			material.emission = Color.RED
+			lamp.material_override = material
+			lamp.position = p + Vector3(0,4.2,0)
+			add_child(lamp)
+			_signals.append(lamp)
+	_metro = Node3D.new()
+	add_child(_metro)
+	_add_box_to(_metro, Vector3(0,1.1,0), Vector3(4.5,2.0,8.0), Color(0.035,0.08,0.15))
+	_add_box_to(_metro, Vector3(0,1.2,-4.05), Vector3(4.1,1.0,0.08), CYAN)
+	_add_box_to(_metro, Vector3(0,1.2,4.05), Vector3(4.1,1.0,0.08), MAGENTA)
+	_add_box(Vector3(-17,-0.15,-50), Vector3(7.5,0.3,34), Color(0.018,0.025,0.055), false)
+	for x in [-2.0, 2.0]:
+		_add_glow_box(Vector3(-17+x,0.04,-50), Vector3(0.12,0.08,34), CYAN)
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-48,-25,0)
+	_sun.light_energy = 0.4
+	_sun.light_color = Color(0.42,0.55,1.0)
+	add_child(_sun)
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(17,465)
+	water.mesh = plane
+	water.position = Vector3(226,-0.07,0)
+	var shader := Shader.new()
+	shader.code = "shader_type spatial;\nrender_mode cull_disabled;\nvoid fragment(){float w=sin(UV.y*90.0+TIME*1.5)*0.5+0.5; float r=smoothstep(0.7,0.98,sin(UV.x*100.0+UV.y*22.0+TIME*2.0)); ALBEDO=mix(vec3(0.005,0.04,0.1),vec3(0.0,0.32,0.48),r*0.5+w*0.08); ROUGHNESS=0.22; METALLIC=0.3; EMISSION=vec3(0.0,0.12,0.2)*r;}"
+	var sm := ShaderMaterial.new()
+	sm.shader = shader
+	water.material_override = sm
+	add_child(water)
+
+func _process(delta: float) -> void:
+	_city_clock = fmod(_city_clock + delta * 0.018, TAU)
+	if is_instance_valid(_sun):
+		var daylight := maxf(0.12, 0.5 + 0.5 * sin(_city_clock - PI * 0.5))
+		_sun.rotation_degrees.x = -20.0 - daylight * 65.0
+		_sun.light_energy = 0.12 + daylight * 0.62
+		_sun.light_color = Color(0.42,0.55,1.0).lerp(Color(1.0,0.78,0.52),daylight)
+	for car in _cars:
+		var phase := float(car.get_meta("phase"))
+		var direction := float(car.get_meta("direction"))
+		car.position = Vector3(float(car.get_meta("x")), 0, fposmod(phase + _city_clock * 28.0 * direction, 460.0) - 230.0)
+		car.rotation_degrees.y = 0.0 if direction > 0.0 else 180.0
+	for i in range(_people.size()):
+		var person := _people[i]
+		var origin: Vector3 = person.get_meta("origin")
+		var phase := float(person.get_meta("phase"))
+		person.position = origin + Vector3(sin(_city_clock * 1.4 + phase) * 5.0, absf(sin(_city_clock * 7.0 + phase)) * 0.06, cos(_city_clock * 1.4 + phase) * 3.0)
+	for i in range(_signals.size()):
+		var green := fposmod(_city_clock * 2.0 + float(i) * 0.8, TAU) > PI
+		var c := Color(0.1,1.0,0.35) if green else Color(1.0,0.08,0.06)
+		var m := _signals[i].material_override as StandardMaterial3D
+		m.albedo_color = c
+		m.emission = c
+	if is_instance_valid(_metro):
+		_metro.position = Vector3(-17,0,-65.0 + fposmod(_city_clock * 8.0,30.0))
