@@ -2,47 +2,52 @@
 
 A 3D futuristic cyber-adventure game prototype built with **Godot 4.x**.
 
-## Current milestone: Prototype 0.1
+## Current milestone: Cyber City Map 0.2
 
-- Third-person player movement
-- First-person / third-person camera toggle
-- Sprint and jump
-- Small neon city block with collision
-- Basic touch controls for Android testing
-- Keyboard and mouse controls for Windows
+The first map blockout is a compact 120m x 120m cyberpunk district featuring:
+
+- A central four-way neon road intersection.
+- Twelve procedural building shells with lit window panels.
+- Sidewalk zones, road lane markings and glowing road edges.
+- Street lamps and a central holographic plaza landmark.
+- Perimeter walls defining the current prototype boundary.
+- Collision on the ground, buildings and map boundary.
+- Player spawn point and first-person / third-person exploration.
+
+This is a playable greybox-style map foundation, not a finished open world. Building interiors, detailed props, traffic, NPCs, missions and streaming districts are planned for later milestones.
 
 ## Controls
 
-| Action | Windows | Touch |
+| Action | Windows | Android |
 |---|---|---|
 | Move | W, A, S, D | Direction buttons |
 | Sprint | Shift | RUN |
 | Jump | Space | JUMP |
 | Camera | V | CAM |
-| Look | Mouse | Touch look support planned |
+| Look | Mouse | Drag on the right side of the screen |
 
 ## Run the project
 
 1. Install Godot Engine 4.x.
 2. Clone or download this repository.
-3. Open the folder containing project.godot in Godot.
+3. Open the folder containing `project.godot` in Godot.
 4. Press F5 to run the project.
 
 ## Development roadmap
 
-1. Foundation: project setup, movement, camera, test environment.
-2. Player feel: mobile look controls, animation, interaction system.
-3. Cyber lab: player home base, terminals, upgrade interface.
+1. Map foundation: city layout, roads, buildings, lighting and boundaries.
+2. Player feel: analog mobile joystick, camera tuning and movement polish.
+3. Cyber lab: player home base, terminals and upgrade interface.
 4. Hacking gameplay: fictional network puzzles and mission logic.
 5. District expansion: streets, interiors, NPCs, traffic and ambience.
 6. Progression: missions, reputation, equipment and save system.
-7. Combat and vehicles: after movement and world systems are stable.
-8. Multiplayer: server-authoritative architecture and backend planning.
-9. Android optimization: performance, UI scaling, controls and APK export.
-10. PC release polish: graphics settings, input remapping and packaging.
+7. Combat and vehicles after movement and world systems are stable.
+8. Multiplayer architecture and backend planning.
+9. Android optimization, UI scaling, controls and APK export.
+10. PC release polish, graphics settings and packaging.
 
 The first release target is a stable single-player prototype. Multiplayer, online accounts and cloud services are later milestones, not dependencies for the first playable build.
 
-## Status
+## Validation status
 
-Initial scaffold committed. It has not yet been opened or run in the Godot editor, so local validation is still required.
+The map generator has been committed to the repository. It still needs to be opened and run in Godot Editor, then tested on Windows and an Android device. No successful gameplay or Android export test is claimed yet.
