@@ -2,7 +2,7 @@
 
 A 3D futuristic cyber-adventure game prototype built with **Godot 4.x**.
 
-## Current milestone: Cyber City Districts 0.4
+## Current milestone: City Map Detail Upgrade 0.5
 
 The first map blockout is a 500m x 500m cyberpunk district featuring:
 
@@ -10,7 +10,8 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 - Sixteen procedural building shells with lit window panels.
 - Five named locations with neon signage: Hacker Base, Residential Area, Police Station, Cyber Café and Shopping Zone.
 - Walk-in Hacker Base interior with an open entrance, workstation, wall display and neon interior lighting.
-- Sidewalk zones, road lane markings and glowing road edges.
+- Sidewalk zones, road lane markings, glowing road edges and pedestrian crossings at all 25 intersections.
+- Decorative planters with trees, four street benches and two neon-marked transit shelters.
 - Street lamps and a central holographic plaza landmark.
 - Perimeter walls defining the 500m x 500m prototype boundary.
 - Collision on the ground, buildings and map boundary.
@@ -37,7 +38,8 @@ This is a playable greybox-style map foundation, not a finished open world. Buil
 
 ## Development roadmap
 
-1. Map foundation: city layout, roads, buildings, lighting and boundaries.
+1. Map foundation: city layout, roads, buildings, lighting and boundaries. (Complete)
+2. Map detail upgrade: pedestrian crossings, greenery, benches and transit shelters. (Committed; awaiting CI)
 2. Player feel: analog mobile joystick, camera tuning and movement polish.
 3. Cyber lab: player home base, terminals and upgrade interface.
 4. Hacking gameplay: fictional network puzzles and mission logic.
