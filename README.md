@@ -2,7 +2,7 @@
 
 A 3D futuristic cyber-adventure game prototype built with **Godot 4.x**.
 
-## Current milestone: City Map Detail Upgrade 0.5
+## Current milestone: Expanded Cyber City Environment 0.6
 
 The first map blockout is a 500m x 500m cyberpunk district featuring:
 
@@ -13,6 +13,12 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 - Sidewalk zones, road lane markings, glowing road edges and pedestrian crossings at all 25 intersections.
 - Decorative planters with trees, four street benches and two neon-marked transit shelters.
 - Street lamps and a central holographic plaza landmark.
+- A large Central Cyber Park with landscaped paths, trees, benches and a reflecting pool.
+- Detailed building facades with corner pillars, architectural bands and rooftop structures.
+- District-themed neon billboards and holographic-style advertising panels.
+- Underground Metro 01 entrance with a visible stairwell (tunnel gameplay is not implemented yet).
+- Eastern riverfront, waterfront promenade details and a raised bridge.
+- Four illuminated city entrance gates with open perimeter passages.
 - Perimeter walls defining the 500m x 500m prototype boundary.
 - Collision on the ground, buildings and map boundary.
 - Player spawn point and first-person / third-person exploration.
@@ -39,16 +45,17 @@ This is a playable greybox-style map foundation, not a finished open world. Buil
 ## Development roadmap
 
 1. Map foundation: city layout, roads, buildings, lighting and boundaries. (Complete)
-2. Map detail upgrade: pedestrian crossings, greenery, benches and transit shelters. (Committed; awaiting CI)
-2. Player feel: analog mobile joystick, camera tuning and movement polish.
-3. Cyber lab: player home base, terminals and upgrade interface.
-4. Hacking gameplay: fictional network puzzles and mission logic.
-5. District expansion: streets, interiors, NPCs, traffic and ambience.
-6. Progression: missions, reputation, equipment and save system.
-7. Combat and vehicles after movement and world systems are stable.
-8. Multiplayer architecture and backend planning.
-9. Android optimization, UI scaling, controls and APK export.
-10. PC release polish, graphics settings and packaging.
+2. Map detail upgrade: pedestrian crossings, greenery, benches and transit shelters. (Committed)
+3. Expanded environment: central park, facade architecture, neon advertising, metro entrance, river bridge, waterfront and city gates. (Committed; awaiting CI)
+4. Player feel: analog mobile joystick, camera tuning and movement polish.
+5. Cyber lab: player home base, terminals and upgrade interface.
+6. Hacking gameplay: fictional network puzzles and mission logic.
+7. District expansion: streets, interiors, NPCs, traffic and ambience.
+8. Progression: missions, reputation, equipment and save system.
+9. Combat and vehicles after movement and world systems are stable.
+10. Multiplayer architecture and backend planning.
+11. Android optimization, UI scaling, controls and APK export.
+12. PC release polish, graphics settings and packaging.
 
 The first release target is a stable single-player prototype. Multiplayer, online accounts and cloud services are later milestones, not dependencies for the first playable build.
 
