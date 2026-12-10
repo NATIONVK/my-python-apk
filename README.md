@@ -9,6 +9,7 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 - A connected 5-by-5 neon road grid across the 500m district.
 - Sixteen procedural building shells with lit window panels.
 - Five named locations with neon signage: Hacker Base, Residential Area, Police Station, Cyber Café and Shopping Zone.
+- Walk-in Hacker Base interior with an open entrance, workstation, wall display and neon interior lighting.
 - Sidewalk zones, road lane markings and glowing road edges.
 - Street lamps and a central holographic plaza landmark.
 - Perimeter walls defining the 500m x 500m prototype boundary.
