@@ -375,11 +375,14 @@ func _build_city_gates() -> void:
 		var gate_name: String = gate[1]
 		var neon: Color = gate[2]
 		var along_x := absf(pos.x) < 1.0
-		var post_size := Vector3(2.0, 9.0, 2.0) if along_x else Vector3(2.0, 9.0, 2.0)
-		_add_box(pos + Vector3(-7, 4.5, 0), post_size, Color(0.045, 0.055, 0.11), true)
-		_add_box(pos + Vector3(7, 4.5, 0), post_size, Color(0.045, 0.055, 0.11), true)
-		_add_box(pos + Vector3(0, 9.0, 0), Vector3(16, 1.0, 2.0), Color(0.045, 0.055, 0.11), true)
-		_add_glow_box(pos + Vector3(0, 9.6, 0), Vector3(16, 0.12, 2.1), neon)
+		var post_offset_a := Vector3(-7, 4.5, 0) if along_x else Vector3(0, 4.5, -7)
+		var post_offset_b := Vector3(7, 4.5, 0) if along_x else Vector3(0, 4.5, 7)
+		var beam_size := Vector3(16, 1.0, 2.0) if along_x else Vector3(2.0, 1.0, 16)
+		var glow_size := Vector3(16, 0.12, 2.1) if along_x else Vector3(2.1, 0.12, 16)
+		_add_box(pos + post_offset_a, Vector3(2.0, 9.0, 2.0), Color(0.045, 0.055, 0.11), true)
+		_add_box(pos + post_offset_b, Vector3(2.0, 9.0, 2.0), Color(0.045, 0.055, 0.11), true)
+		_add_box(pos + Vector3(0, 9.0, 0), beam_size, Color(0.045, 0.055, 0.11), true)
+		_add_glow_box(pos + Vector3(0, 9.6, 0), glow_size, neon)
 		var label := Label3D.new()
 		label.text = gate_name
 		label.font_size = 42
@@ -396,11 +399,11 @@ func _build_landmarks() -> void:
 	_add_glow_box(Vector3(0, 4.05, 0), Vector3(1.6, 0.16, 1.6), MAGENTA)
 	# Perimeter walls are split to leave four open, framed city entrances.
 	for side in [-1.0, 1.0]:
-		_add_box(Vector3(-125, 3, side * 248.5), Vector3(250, 6, 1), Color(0.035, 0.045, 0.09), true)
-		_add_box(Vector3(125, 3, side * 248.5), Vector3(250, 6, 1), Color(0.035, 0.045, 0.09), true)
-		_add_glow_box(Vector3(0, 6.1, side * 247.9), Vector3(500, 0.12, 0.12), CYAN if side < 0 else MAGENTA)
-		_add_box(Vector3(side * 248.5, 3, -125), Vector3(1, 6, 250), Color(0.035, 0.045, 0.09), true)
-		_add_box(Vector3(side * 248.5, 3, 125), Vector3(1, 6, 250), Color(0.035, 0.045, 0.09), true)
+		_add_box(Vector3(-135, 3, side * 248.5), Vector3(230, 6, 1), Color(0.035, 0.045, 0.09), true)
+		_add_box(Vector3(135, 3, side * 248.5), Vector3(230, 6, 1), Color(0.035, 0.045, 0.09), true)
+		_add_glow_box(Vector3(0, 6.1, side * 247.9), Vector3(460, 0.12, 0.12), CYAN if side < 0 else MAGENTA)
+		_add_box(Vector3(side * 248.5, 3, -135), Vector3(1, 6, 230), Color(0.035, 0.045, 0.09), true)
+		_add_box(Vector3(side * 248.5, 3, 135), Vector3(1, 6, 230), Color(0.035, 0.045, 0.09), true)
 
 func _add_glow_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	_add_box(pos, size, color, false, true)
