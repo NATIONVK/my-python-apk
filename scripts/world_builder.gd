@@ -17,6 +17,11 @@ func _ready() -> void:
 	_build_city()
 	_build_street_lighting()
 	_build_map_details()
+	_build_central_park()
+	_build_metro_station()
+	_build_waterfront()
+	_build_city_gates()
+	_build_neon_advertising()
 	_build_landmarks()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
@@ -105,10 +110,14 @@ func _build_city() -> void:
 					zone_name = "SHOPPING ZONE"
 					neon = Color(1.0, 0.48, 0.12)
 					height = 18.0
+			if building_index == 11:
+				# Reserve the central-east block for the large public cyber park.
+				continue
 			if building_index == 1:
 				_build_hacker_base(Vector3(x, 0, z), neon)
 			else:
 				_build_building(Vector3(x, 0, z), Vector3(16, height, 16), tint, neon)
+				_add_architecture_details(Vector3(x, 0, z), Vector3(16, height, 16), neon, building_index)
 			if not zone_name.is_empty():
 				_add_zone_sign(Vector3(x, 3.0, z + 8.25), zone_name, neon)
 
@@ -261,18 +270,137 @@ func _add_box_to(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> v
 	mesh_instance.position = pos
 	parent.add_child(mesh_instance)
 
+
+func _build_central_park() -> void:
+	# A landscaped 72m x 72m public park in the reserved central-east block.
+	var center := Vector3(50, 0, 50)
+	_add_box(center + Vector3(0, 0.06, 0), Vector3(70, 0.12, 70), Color(0.025, 0.10, 0.095), false)
+	_add_box(center + Vector3(0, 0.14, 0), Vector3(5.5, 0.08, 56), Color(0.10, 0.16, 0.18), false)
+	_add_box(center + Vector3(0, 0.15, 0), Vector3(56, 0.08, 5.5), Color(0.10, 0.16, 0.18), false)
+	_add_box(center + Vector3(0, 0.18, 0), Vector3(16, 0.12, 16), Color(0.045, 0.06, 0.13), false)
+	_add_glow_box(center + Vector3(0, 0.28, 0), Vector3(12, 0.08, 12), CYAN)
+	_add_box(center + Vector3(0, 1.8, 0), Vector3(0.45, 3.0, 0.45), Color(0.12, 0.18, 0.25), false)
+	_add_glow_box(center + Vector3(0, 3.35, 0), Vector3(2.4, 0.16, 2.4), MAGENTA)
+	for x_offset in [-26.0, 26.0]:
+		for z_offset in [-26.0, 26.0]:
+			_add_planter(center + Vector3(x_offset, 0, z_offset))
+	for x_offset in [-18.0, 18.0]:
+		for z_offset in [-18.0, 18.0]:
+			_add_bench(center + Vector3(x_offset, 0, z_offset), 45.0)
+	_add_zone_sign(center + Vector3(0, 5.0, -32), "CENTRAL CYBER PARK", CYAN)
+	# Reflecting pool with a luminous perimeter.
+	_add_box(center + Vector3(0, 0.22, 22), Vector3(22, 0.08, 7), Color(0.015, 0.20, 0.27), false)
+	_add_glow_box(center + Vector3(0, 0.29, 18.5), Vector3(22, 0.06, 0.12), CYAN)
+	_add_glow_box(center + Vector3(0, 0.29, 25.5), Vector3(22, 0.06, 0.12), CYAN)
+
+func _add_architecture_details(pos: Vector3, size: Vector3, neon: Color, seed: int) -> void:
+	# Corner pilasters, facade bands, rooftop plant and side-facing windows.
+	for x_side in [-1.0, 1.0]:
+		for z_side in [-1.0, 1.0]:
+			_add_box(pos + Vector3(x_side * (size.x * 0.5 - 0.45), size.y * 0.5, z_side * (size.z * 0.5 - 0.45)), Vector3(0.42, size.y + 0.3, 0.42), Color(0.10, 0.12, 0.21), false)
+	for level in range(int(size.y / 4.0)):
+		var y := 2.0 + float(level) * 4.0
+		_add_glow_box(pos + Vector3(0, y, size.z * 0.5 + 0.12), Vector3(size.x * 0.88, 0.07, 0.08), neon)
+		_add_glow_box(pos + Vector3(size.x * 0.5 + 0.12, y, 0), Vector3(0.08, 0.07, size.z * 0.88), neon)
+	_add_box(pos + Vector3(0, size.y + 0.8, 0), Vector3(size.x * 0.55, 1.4, size.z * 0.55), Color(0.035, 0.045, 0.085), false)
+	_add_glow_box(pos + Vector3(0, size.y + 1.55, 0), Vector3(size.x * 0.62, 0.10, size.z * 0.62), neon)
+	if seed % 2 == 0:
+		_add_box(pos + Vector3(0, size.y + 2.2, 0), Vector3(0.35, 1.3, 0.35), Color(0.12, 0.16, 0.25), false)
+
+func _build_neon_advertising() -> void:
+	var boards := [
+		[Vector3(-150, 19, -139), "DARKNET ACCESS", PURPLE],
+		[Vector3(-50, 17, -139), "NIGHT CITY LIVING", CYAN],
+		[Vector3(150, 15, -139), "CYBER CAFE 24H", MAGENTA],
+		[Vector3(150, 14, 61), "NEON MARKET", Color(1.0, 0.48, 0.12)],
+		[Vector3(-150, 20, 61), "POLICE NETWORK", Color(0.18, 0.42, 1.0)]
+	]
+	for item in boards:
+		var pos: Vector3 = item[0]
+		var label_text: String = item[1]
+		var neon: Color = item[2]
+		_add_box(pos, Vector3(12, 4.2, 0.35), Color(0.012, 0.02, 0.055), false)
+		_add_glow_box(pos + Vector3(0, 2.15, 0.22), Vector3(11.5, 0.08, 0.08), neon)
+		var label := Label3D.new()
+		label.text = label_text
+		label.font_size = 42
+		label.pixel_size = 0.012
+		label.modulate = neon
+		label.position = pos + Vector3(0, 0.2, 0.25)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(label)
+
+func _build_metro_station() -> void:
+	# Sunken metro entrance and a visible stairwell. Tunnel interior is a later gameplay phase.
+	var pos := Vector3(-17, 0, -50)
+	_add_box(pos + Vector3(0, 0.18, 0), Vector3(13, 0.36, 10), Color(0.025, 0.035, 0.075), true)
+	_add_box(pos + Vector3(0, 0.55, -3.5), Vector3(13, 0.55, 2.2), Color(0.06, 0.08, 0.15), true)
+	for step in range(6):
+		_add_box(pos + Vector3(0, 0.12 + float(step) * 0.22, 2.5 - float(step) * 0.8), Vector3(5.5, 0.16, 0.9), Color(0.14, 0.17, 0.25), false)
+	_add_glow_box(pos + Vector3(0, 2.1, -3.2), Vector3(8.5, 0.10, 0.12), MAGENTA)
+	var sign := Label3D.new()
+	sign.text = "METRO 01  |  UNDERGROUND"
+	sign.font_size = 34
+	sign.pixel_size = 0.01
+	sign.modulate = CYAN
+	sign.position = pos + Vector3(0, 2.45, -3.0)
+	add_child(sign)
+
+func _build_waterfront() -> void:
+	# Narrow river corridor on the eastern edge, with a raised road bridge.
+	_add_box(Vector3(226, -0.18, 0), Vector3(18, 0.18, 470), Color(0.008, 0.09, 0.16), false)
+	_add_box(Vector3(214.5, 0.18, 0), Vector3(1.0, 0.36, 470), Color(0.07, 0.12, 0.18), false)
+	_add_box(Vector3(237.5, 0.18, 0), Vector3(1.0, 0.36, 470), Color(0.07, 0.12, 0.18), false)
+	for z in [-210.0, -150.0, -90.0, -30.0, 30.0, 90.0, 150.0, 210.0]:
+		_add_glow_box(Vector3(226, 0.02, z), Vector3(16, 0.035, 0.08), CYAN)
+	# Bridge deck crosses the river at the central road.
+	_add_box(Vector3(226, 0.42, 0), Vector3(32, 0.55, 17), Color(0.045, 0.055, 0.09), true)
+	_add_glow_box(Vector3(226, 0.74, -8.1), Vector3(32, 0.10, 0.12), MAGENTA)
+	_add_glow_box(Vector3(226, 0.74, 8.1), Vector3(32, 0.10, 0.12), CYAN)
+	for x_offset in [-13.0, 13.0]:
+		_add_box(Vector3(226 + x_offset, 1.5, 0), Vector3(0.35, 2.0, 17), Color(0.12, 0.16, 0.24), false)
+	_add_box(Vector3(208, 0.22, 0), Vector3(3, 0.22, 450), Color(0.08, 0.12, 0.16), false)
+	_add_box(Vector3(244, 0.22, 0), Vector3(3, 0.22, 450), Color(0.08, 0.12, 0.16), false)
+	_add_zone_sign(Vector3(226, 5.0, -14), "EASTERN WATERFRONT", CYAN)
+
+func _build_city_gates() -> void:
+	# Four illuminated gateway frames mark the main city approaches.
+	for gate in [
+		[Vector3(0, 0, -246), "NORTH GATE", CYAN],
+		[Vector3(0, 0, 246), "SOUTH GATE", MAGENTA],
+		[Vector3(-246, 0, 0), "WEST GATE", PURPLE],
+		[Vector3(246, 0, 0), "EAST GATE", CYAN]
+	]:
+		var pos: Vector3 = gate[0]
+		var gate_name: String = gate[1]
+		var neon: Color = gate[2]
+		var along_x := absf(pos.x) < 1.0
+		var post_size := Vector3(2.0, 9.0, 2.0) if along_x else Vector3(2.0, 9.0, 2.0)
+		_add_box(pos + Vector3(-7, 4.5, 0), post_size, Color(0.045, 0.055, 0.11), true)
+		_add_box(pos + Vector3(7, 4.5, 0), post_size, Color(0.045, 0.055, 0.11), true)
+		_add_box(pos + Vector3(0, 9.0, 0), Vector3(16, 1.0, 2.0), Color(0.045, 0.055, 0.11), true)
+		_add_glow_box(pos + Vector3(0, 9.6, 0), Vector3(16, 0.12, 2.1), neon)
+		var label := Label3D.new()
+		label.text = gate_name
+		label.font_size = 42
+		label.pixel_size = 0.012
+		label.modulate = neon
+		label.position = pos + Vector3(0, 10.2, 0)
+		add_child(label)
+
 func _build_landmarks() -> void:
 	# Main hacker plaza and perimeter boundary.
 	_add_box(Vector3(0, 0.11, 0), Vector3(5.2, 0.16, 5.2), Color(0.055, 0.045, 0.12), false)
 	_add_glow_box(Vector3(0, 0.23, 0), Vector3(4.2, 0.08, 4.2), PURPLE)
 	_add_box(Vector3(0, 2.1, 0), Vector3(0.28, 3.8, 0.28), Color(0.08, 0.12, 0.2), false)
 	_add_glow_box(Vector3(0, 4.05, 0), Vector3(1.6, 0.16, 1.6), MAGENTA)
-	_add_box(Vector3(0, 3, -248.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(0, 3, 248.5), Vector3(MAP_SIZE, 6, 1), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(-248.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
-	_add_box(Vector3(248.5, 3, 0), Vector3(1, 6, MAP_SIZE), Color(0.035, 0.045, 0.09), true)
-	_add_glow_box(Vector3(0, 6.1, -247.9), Vector3(MAP_SIZE, 0.12, 0.12), CYAN)
-	_add_glow_box(Vector3(0, 6.1, 247.9), Vector3(MAP_SIZE, 0.12, 0.12), MAGENTA)
+	# Perimeter walls are split to leave four open, framed city entrances.
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(-125, 3, side * 248.5), Vector3(250, 6, 1), Color(0.035, 0.045, 0.09), true)
+		_add_box(Vector3(125, 3, side * 248.5), Vector3(250, 6, 1), Color(0.035, 0.045, 0.09), true)
+		_add_glow_box(Vector3(0, 6.1, side * 247.9), Vector3(500, 0.12, 0.12), CYAN if side < 0 else MAGENTA)
+		_add_box(Vector3(side * 248.5, 3, -125), Vector3(1, 6, 250), Color(0.035, 0.045, 0.09), true)
+		_add_box(Vector3(side * 248.5, 3, 125), Vector3(1, 6, 250), Color(0.035, 0.045, 0.09), true)
 
 func _add_glow_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	_add_box(pos, size, color, false, true)
