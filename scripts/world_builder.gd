@@ -330,6 +330,7 @@ func _build_neon_advertising() -> void:
 		label.position = pos + Vector3(0, 0.2, 0.25)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		add_child(label)
+		_advertisements.append(label)
 
 func _build_metro_station() -> void:
 	# Sunken metro entrance and a visible stairwell. Tunnel interior is a later gameplay phase.
@@ -442,6 +443,8 @@ var _people: Array[Node3D] = []
 var _signals: Array[MeshInstance3D] = []
 var _metro: Node3D
 var _sun: DirectionalLight3D
+var _advertisements: Array[Label3D] = []
+var _pedestrian_arms: Array[MeshInstance3D] = []
 
 func _build_city_life() -> void:
 	for i in range(6):
@@ -459,6 +462,22 @@ func _build_city_life() -> void:
 		mat.emission = mat.albedo_color * 0.2
 		capsule.material_override = mat
 		person.add_child(capsule)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.22
+		head_mesh.height = 0.44
+		head.mesh = head_mesh
+		head.position.y = 1.95
+		head.material_override = mat
+		person.add_child(head)
+		var arm := MeshInstance3D.new()
+		var arm_mesh := BoxMesh.new()
+		arm_mesh.size = Vector3(0.16, 0.78, 0.18)
+		arm.mesh = arm_mesh
+		arm.position = Vector3(0.38, 1.05, 0)
+		arm.material_override = mat
+		person.add_child(arm)
+		_pedestrian_arms.append(arm)
 		person.set_meta("origin", Vector3(-18 + (i % 3) * 18, 0, -30 + i * 12))
 		person.set_meta("phase", float(i) * 1.1)
 		_people.append(person)
@@ -470,9 +489,8 @@ func _build_city_life() -> void:
 		_add_box_to(car, Vector3(0, 1.25, 0), Vector3(1.6, 0.5, 1.8), Color(0.06, 0.16, 0.24))
 		_add_box_to(car, Vector3(-0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
 		_add_box_to(car, Vector3(0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
-		car.set_meta("x", [-200.0, -100.0, 0.0, 100.0, 200.0, 0.0][i])
+		car.set_meta("route", [Vector3(-50, 0, -3.5), Vector3(-3.5, 0, -50), Vector3(50, 0, -3.5), Vector3(3.5, 0, 50), Vector3(-50, 0, 3.5), Vector3(-3.5, 0, -50)])
 		car.set_meta("phase", float(i) * 72.0)
-		car.set_meta("direction", 1.0 if i % 2 == 0 else -1.0)
 		_cars.append(car)
 	for point in [Vector3(0,0,0), Vector3(100,0,100), Vector3(-100,0,-100), Vector3(100,0,-100)]:
 		for offset in [Vector3(-9,0,-9), Vector3(9,0,9)]:
@@ -523,15 +541,26 @@ func _process(delta: float) -> void:
 		_sun.light_energy = 0.12 + daylight * 0.62
 		_sun.light_color = Color(0.42,0.55,1.0).lerp(Color(1.0,0.78,0.52),daylight)
 	for car in _cars:
-		var phase := float(car.get_meta("phase"))
-		var direction := float(car.get_meta("direction"))
-		car.position = Vector3(float(car.get_meta("x")), 0, fposmod(phase + _city_clock * 28.0 * direction, 460.0) - 230.0)
-		car.rotation_degrees.y = 0.0 if direction > 0.0 else 180.0
+		var route: Array = car.get_meta("route")
+		var distance := fposmod(float(car.get_meta("phase")) + _city_clock * 28.0, 400.0)
+		var segment := int(distance / 100.0)
+		var blend := fposmod(distance, 100.0) / 100.0
+		var from_point: Vector3 = route[segment]
+		var to_point: Vector3 = route[segment + 1]
+		car.position = from_point.lerp(to_point, blend)
+		var heading := to_point - from_point
+		car.rotation.y = atan2(-heading.x, -heading.z)
 	for i in range(_people.size()):
 		var person := _people[i]
 		var origin: Vector3 = person.get_meta("origin")
 		var phase := float(person.get_meta("phase"))
 		person.position = origin + Vector3(sin(_city_clock * 1.4 + phase) * 5.0, absf(sin(_city_clock * 7.0 + phase)) * 0.06, cos(_city_clock * 1.4 + phase) * 3.0)
+		person.rotation.y = atan2(cos(_city_clock * 1.4 + phase) * 3.0, sin(_city_clock * 1.4 + phase) * 5.0)
+		_pedestrian_arms[i].rotation.z = sin(_city_clock * 7.0 + phase) * 0.65
+	for i in range(_advertisements.size()):
+		var pulse := 0.72 + 0.28 * sin(_city_clock * 5.0 + float(i))
+		_advertisements[i].modulate.a = pulse
+		_advertisements[i].scale = Vector3.ONE * (0.98 + pulse * 0.025)
 	for i in range(_signals.size()):
 		var green := fposmod(_city_clock * 2.0 + float(i) * 0.8, TAU) > PI
 		var c := Color(0.1,1.0,0.35) if green else Color(1.0,0.08,0.06)
