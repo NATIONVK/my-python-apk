@@ -75,7 +75,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" build/HackerProtocol.apk
+          ./Godot_v4.3-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" build/HackerProtocol.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
