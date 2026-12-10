@@ -39,9 +39,9 @@ func _ready() -> void:
 
 	var camera_button := Button.new()
 	camera_button.text = "CAM"
-	camera_button.position = Vector2(-112, 18)
 	camera_button.size = Vector2(88, 48)
 	camera_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	camera_button.position = Vector2(-112, -66)
 	camera_button.visible = mobile_controls
 	camera_button.pressed.connect(_toggle_camera)
 	root.add_child(camera_button)
@@ -50,8 +50,8 @@ func _add_action_button(parent: Control, caption: String, offset: Vector2, actio
 	var button := Button.new()
 	button.text = caption
 	button.size = Vector2(76, 76)
-	button.position = offset
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if offset.x >= 0 else Control.PRESET_BOTTOM_RIGHT)
+	button.position = offset
 	button.visible = visible_on_mobile
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
