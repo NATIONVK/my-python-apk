@@ -61,7 +61,7 @@ func _build_map_ground() -> void:
 	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true)
 	# A 500m x 500m district with a connected grid of pedestrian blocks.
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
-		var sidewalk_offset := road_offset + ROAD_WIDTH * 0.5 + 7.0
+		var sidewalk_offset: float = float(road_offset) + ROAD_WIDTH * 0.5 + 7.0
 		_add_box(Vector3(-sidewalk_offset, 0.015, 0), Vector3(14, 0.08, MAP_SIZE), Color(0.045, 0.05, 0.085), false)
 		_add_box(Vector3(sidewalk_offset, 0.015, 0), Vector3(14, 0.08, MAP_SIZE), Color(0.045, 0.05, 0.085), false)
 		_add_box(Vector3(0, 0.015, -sidewalk_offset), Vector3(MAP_SIZE, 0.08, 14), Color(0.045, 0.05, 0.085), false)
