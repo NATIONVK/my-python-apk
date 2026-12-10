@@ -4,38 +4,55 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
+
 	var title := Label.new()
 	title.text = "HACKER PROTOCOL  //  SECTOR 01: NEON DISTRICT"
 	title.position = Vector2(18, 16)
 	title.add_theme_color_override("font_color", Color(0.25, 0.9, 1.0))
 	title.add_theme_font_size_override("font_size", 18)
 	root.add_child(title)
+
 	var hint := Label.new()
-	hint.text = "WASD: Move   SHIFT: Sprint   SPACE: Jump   V: Camera"
+	hint.text = "WASD: Move   SHIFT: Sprint   SPACE: Jump   V: Camera   MOUSE: Look"
 	hint.position = Vector2(18, 44)
 	hint.add_theme_color_override("font_color", Color(0.78, 0.82, 0.95))
 	hint.add_theme_font_size_override("font_size", 14)
 	root.add_child(hint)
-	_add_action_button(root, "↑", Vector2(100, -176), "move_forward")
-	_add_action_button(root, "↓", Vector2(100, -88), "move_backward")
-	_add_action_button(root, "←", Vector2(12, -88), "move_left")
-	_add_action_button(root, "→", Vector2(188, -88), "move_right")
-	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump")
-	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint")
+
+	# On Android, drag on the right half of the screen to rotate the camera.
+	var touch_hint := Label.new()
+	touch_hint.text = "LEFT: MOVE                         RIGHT: LOOK"
+	touch_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	touch_hint.position = Vector2(0, -30)
+	touch_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	touch_hint.add_theme_color_override("font_color", Color(0.25, 0.9, 1.0, 0.75))
+	touch_hint.add_theme_font_size_override("font_size", 13)
+	root.add_child(touch_hint)
+
+	var mobile_controls := OS.has_feature("mobile")
+	_add_action_button(root, "↑", Vector2(100, -176), "move_forward", mobile_controls)
+	_add_action_button(root, "↓", Vector2(100, -88), "move_backward", mobile_controls)
+	_add_action_button(root, "←", Vector2(12, -88), "move_left", mobile_controls)
+	_add_action_button(root, "→", Vector2(188, -88), "move_right", mobile_controls)
+	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump", mobile_controls)
+	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint", mobile_controls)
+
 	var camera_button := Button.new()
 	camera_button.text = "CAM"
 	camera_button.position = Vector2(-112, 18)
 	camera_button.size = Vector2(88, 48)
 	camera_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	camera_button.visible = mobile_controls
 	camera_button.pressed.connect(_toggle_camera)
 	root.add_child(camera_button)
 
-func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String) -> void:
+func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String, visible_on_mobile: bool) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.size = Vector2(76, 76)
 	button.position = offset
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if offset.x >= 0 else Control.PRESET_BOTTOM_RIGHT)
+	button.visible = visible_on_mobile
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	parent.add_child(button)
