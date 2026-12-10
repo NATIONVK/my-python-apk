@@ -18,12 +18,18 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 - District-themed neon billboards and holographic-style advertising panels.
 - Underground Metro 01 entrance with a visible stairwell (tunnel gameplay is not implemented yet).
 - Eastern riverfront, waterfront promenade details and a raised bridge.
-- Four illuminated city entrance gates with open perimeter passages.\n- Six lightweight ambient pedestrians moving around sidewalks and park paths.\n- Six low-poly traffic cars moving along city road lanes.\n- Animated traffic signal lights at selected intersections.\n- A moving metro shuttle on a short visible track near Metro 01.\n- A procedural animated river surface using a lightweight spatial shader.\n- A slow day/night lighting cycle for the city atmosphere.
+- Four illuminated city entrance gates with open perimeter passages.
+- Six lightweight ambient pedestrians moving around sidewalks and park paths.
+- Six low-poly traffic cars moving along city road lanes.
+- Animated traffic signal lights at selected intersections.
+- A moving metro shuttle on a short visible track near Metro 01.
+- A procedural animated river surface using a lightweight spatial shader.
+- A slow day/night lighting cycle for the city atmosphere.
 - Perimeter walls defining the 500m x 500m prototype boundary.
 - Collision on the ground, buildings and map boundary.
 - Player spawn point and first-person / third-person exploration.
 
-This is a playable greybox-style map foundation, not a finished open world. Building interiors, detailed props, traffic, NPCs, missions and streaming districts are planned for later milestones.
+This is a playable greybox-style map foundation, not a finished open world. Most buildings are still greybox exteriors; richer interiors, advanced traffic AI, missions and streaming districts are planned for later milestones.
 
 ## Controls
 
@@ -46,7 +52,8 @@ This is a playable greybox-style map foundation, not a finished open world. Buil
 
 1. Map foundation: city layout, roads, buildings, lighting and boundaries. (Complete)
 2. Map detail upgrade: pedestrian crossings, greenery, benches and transit shelters. (Committed)
-3. Expanded environment: central park, facade architecture, neon advertising, metro entrance, river bridge, waterfront and city gates. (Committed)\n4. City life simulation: ambient pedestrians, low-poly traffic, animated traffic signals, moving metro shuttle, animated river shader and day/night lighting. (Committed; awaiting CI)
+3. Expanded environment: central park, facade architecture, neon advertising, metro entrance, river bridge, waterfront and city gates. (Committed)
+4. City life simulation: ambient pedestrians, low-poly traffic, animated traffic signals, moving metro shuttle, animated river shader and day/night lighting. (Committed; awaiting CI)
 5. Player feel: analog mobile joystick, camera tuning and movement polish.
 6. Cyber lab: player home base, terminals and upgrade interface.
 7. Hacking gameplay: fictional network puzzles and mission logic.
