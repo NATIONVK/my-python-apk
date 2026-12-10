@@ -104,9 +104,30 @@ func _build_city() -> void:
 					zone_name = "SHOPPING ZONE"
 					neon = Color(1.0, 0.48, 0.12)
 					height = 18.0
-			_build_building(Vector3(x, 0, z), Vector3(16, height, 16), tint, neon)
+			if building_index == 1:
+				_build_hacker_base(Vector3(x, 0, z), neon)
+			else:
+				_build_building(Vector3(x, 0, z), Vector3(16, height, 16), tint, neon)
 			if not zone_name.is_empty():
 				_add_zone_sign(Vector3(x, 3.0, z + 8.25), zone_name, neon)
+
+func _build_hacker_base(pos: Vector3, neon: Color) -> void:
+	# Open-front headquarters: the player can walk through the doorway.
+	_add_box(pos + Vector3(0, 0.12, 0), Vector3(15.8, 0.24, 15.8), Color(0.025, 0.03, 0.075), true)
+	_add_box(pos + Vector3(-7.6, 5.0, 0), Vector3(0.8, 10.0, 16.0), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(7.6, 5.0, 0), Vector3(0.8, 10.0, 16.0), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(0, 5.0, -7.6), Vector3(16.0, 10.0, 0.8), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(-5.4, 5.0, 7.6), Vector3(5.2, 10.0, 0.8), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(5.4, 5.0, 7.6), Vector3(5.2, 10.0, 0.8), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(0, 9.2, 7.6), Vector3(5.6, 1.6, 0.8), Color(0.045, 0.04, 0.11), true)
+	_add_box(pos + Vector3(0, 10.0, 0), Vector3(16.0, 0.6, 16.0), Color(0.035, 0.035, 0.09), true)
+	# Interior workstation and wall displays.
+	_add_box(pos + Vector3(0, 1.05, -3.8), Vector3(5.0, 0.25, 1.8), Color(0.07, 0.08, 0.15), true)
+	_add_box(pos + Vector3(0, 2.0, -4.35), Vector3(3.8, 1.5, 0.16), Color(0.015, 0.035, 0.08), false)
+	_add_glow_box(pos + Vector3(0, 2.0, -4.24), Vector3(3.3, 1.05, 0.06), neon)
+	_add_glow_box(pos + Vector3(-5.8, 5.0, 0), Vector3(0.08, 5.5, 0.08), neon)
+	_add_glow_box(pos + Vector3(5.8, 5.0, 0), Vector3(0.08, 5.5, 0.08), neon)
+	_add_glow_box(pos + Vector3(0, 0.28, 0), Vector3(8.0, 0.06, 8.0), neon)
 
 func _add_zone_sign(pos: Vector3, zone_name: String, neon: Color) -> void:
 	var sign := Label3D.new()
