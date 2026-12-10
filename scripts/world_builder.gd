@@ -84,7 +84,42 @@ func _build_city() -> void:
 			var height := 10.0 + float((building_index * 7) % 5) * 3.0
 			var tint := Color(0.045 + float(building_index % 3) * 0.012, 0.05, 0.13 + float(building_index % 4) * 0.012)
 			var neon := CYAN if building_index % 3 == 0 else (MAGENTA if building_index % 3 == 1 else PURPLE)
+			var zone_name := ""
+			match building_index:
+				1:
+					zone_name = "HACKER BASE"
+					neon = PURPLE
+					height = 24.0
+				2:
+					zone_name = "RESIDENTIAL AREA"
+					neon = CYAN
+				3:
+					zone_name = "POLICE STATION"
+					neon = Color(0.18, 0.42, 1.0)
+					height = 20.0
+				9:
+					zone_name = "CYBER CAFE"
+					neon = MAGENTA
+				10:
+					zone_name = "SHOPPING ZONE"
+					neon = Color(1.0, 0.48, 0.12)
+					height = 18.0
 			_build_building(Vector3(x, 0, z), Vector3(16, height, 16), tint, neon)
+			if not zone_name.is_empty():
+				_add_zone_sign(Vector3(x, 3.0, z + 8.25), zone_name, neon)
+
+func _add_zone_sign(pos: Vector3, zone_name: String, neon: Color) -> void:
+	var sign := Label3D.new()
+	sign.text = zone_name
+	sign.font_size = 48
+	sign.pixel_size = 0.012
+	sign.modulate = neon
+	sign.outline_size = 10
+	sign.outline_modulate = Color(0.008, 0.01, 0.025, 1.0)
+	sign.position = pos
+	sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	add_child(sign)
+	_add_glow_box(pos + Vector3(0, -0.45, -0.08), Vector3(12.0, 0.08, 0.12), neon)
 
 func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> void:
 	_add_box(pos + Vector3(0, size.y * 0.5, 0), size, tint, true)
