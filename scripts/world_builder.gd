@@ -62,7 +62,7 @@ func _build_map_ground() -> void:
 
 func _build_roads() -> void:
 	# Three north-south and three east-west roads form a navigable city grid.
-	for road_offset in [-50.0, 0.0, 50.0]:
+	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		_add_box(Vector3(road_offset, 0.025, 0), Vector3(ROAD_WIDTH, 0.06, MAP_SIZE), Color(0.025, 0.032, 0.055), false)
 		_add_box(Vector3(0, 0.03, road_offset), Vector3(MAP_SIZE, 0.06, ROAD_WIDTH), Color(0.025, 0.032, 0.055), false)
 		for step in range(-24, 25):
@@ -98,7 +98,7 @@ func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> v
 			_add_glow_box(pos + Vector3(x_offset, y_offset, size.z * 0.5 + 0.09), Vector3(1.15, 1.35, 0.08), Color(0.08, 0.55, 0.85))
 
 func _build_street_lighting() -> void:
-	for road_offset in [-50.0, 0.0, 50.0]:
+	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		for step in range(-5, 6):
 			var distance := float(step) * 45.0
 			_add_street_lamp(Vector3(road_offset - 10.0, 0, distance))
