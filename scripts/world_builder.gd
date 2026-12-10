@@ -489,7 +489,7 @@ func _build_city_life() -> void:
 		_add_box_to(car, Vector3(0, 1.25, 0), Vector3(1.6, 0.5, 1.8), Color(0.06, 0.16, 0.24))
 		_add_box_to(car, Vector3(-0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
 		_add_box_to(car, Vector3(0.7, 0.7, -2), Vector3(0.3, 0.15, 0.08), color)
-		car.set_meta("route", [Vector3(-50, 0, -3.5), Vector3(-3.5, 0, -50), Vector3(50, 0, -3.5), Vector3(3.5, 0, 50), Vector3(-50, 0, 3.5), Vector3(-3.5, 0, -50)])
+		car.set_meta("route", [Vector3(-50, 0, -3.5), Vector3(3.5, 0, -50), Vector3(50, 0, 3.5), Vector3(-3.5, 0, 50), Vector3(-50, 0, -3.5)])
 		car.set_meta("phase", float(i) * 72.0)
 		_cars.append(car)
 	for point in [Vector3(0,0,0), Vector3(100,0,100), Vector3(-100,0,-100), Vector3(100,0,-100)]:
