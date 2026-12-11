@@ -2,6 +2,8 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
+const GRAPHICS_QUALITY_SCRIPT := preload("res://scripts/graphics_quality.gd")
+const WORLD_GRAPHICS_SCRIPT := preload("res://scripts/world_graphics_overhaul.gd")
 const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
@@ -12,6 +14,8 @@ const PURPLE := Color(0.48, 0.16, 1.0)
 
 var _surface_material_cache: Dictionary = {}
 var _road_surface_material: ShaderMaterial
+var _environment: Environment
+var _sky_material: ProceduralSkyMaterial
 
 func _ready() -> void:
 	_build_environment()
@@ -26,7 +30,9 @@ func _ready() -> void:
 	_build_city_gates()
 	_build_neon_advertising()
 	_build_landmarks()
+	WORLD_GRAPHICS_SCRIPT.apply(self)
 	_build_city_life()
+	_apply_graphics_quality()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
 	player.position = Vector3(0, 0.15, 24)
@@ -35,12 +41,19 @@ func _ready() -> void:
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)
 
+func _apply_graphics_quality() -> void:
+	var requested_profile := str(ProjectSettings.get_setting("graphics/quality/profile", "AUTO"))
+	var active_profile: String = GRAPHICS_QUALITY_SCRIPT.apply(get_viewport(), _sun, requested_profile)
+	print("[Graphics] Active quality profile: ", active_profile)
+
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
-	var environment := Environment.new()
+	_environment = Environment.new()
+	var environment := _environment
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
+	_sky_material = sky_material
 	sky_material.sky_top_color = Color(0.012, 0.022, 0.052)
 	sky_material.sky_horizon_color = Color(0.12, 0.075, 0.13)
 	sky_material.ground_bottom_color = Color(0.009, 0.014, 0.025)
@@ -71,7 +84,7 @@ func _build_environment() -> void:
 	add_child(moonlight)
 
 func _build_map_ground() -> void:
-	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true)
+	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true, false, "concrete")
 	# A 500m x 500m district with a connected grid of pedestrian blocks.
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		var sidewalk_offset: float = float(road_offset) + ROAD_WIDTH * 0.5 + 7.0
@@ -167,7 +180,7 @@ func _add_zone_sign(pos: Vector3, zone_name: String, neon: Color) -> void:
 	_add_glow_box(pos + Vector3(0, -0.45, -0.08), Vector3(12.0, 0.08, 0.12), neon)
 
 func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> void:
-	_add_box(pos + Vector3(0, size.y * 0.5, 0), size, tint, true)
+	_add_box(pos + Vector3(0, size.y * 0.5, 0), size, tint, true, false, "concrete")
 	_add_glow_box(pos + Vector3(0, size.y + 0.16, 0), Vector3(size.x * 0.82, 0.22, size.z * 0.82), neon)
 	_add_glow_box(pos + Vector3(0, 0.35, size.z * 0.5 + 0.08), Vector3(size.x * 0.78, 0.12, 0.12), neon)
 	var rows := int(size.y / 3.2)
@@ -221,30 +234,58 @@ func _build_map_details() -> void:
 func _add_planter(pos: Vector3) -> void:
 	_add_box(pos + Vector3(0, 0.32, 0), Vector3(2.8, 0.64, 2.8), Color(0.035, 0.12, 0.11), true)
 	_add_box(pos + Vector3(0, 0.68, 0), Vector3(2.35, 0.12, 2.35), Color(0.12, 0.22, 0.16), false)
+	_add_tree(pos + Vector3(0, 0.72, 0), int(absf(pos.x * 13.0 + pos.z * 7.0)))
+
+func _add_tree(pos: Vector3, seed: int) -> void:
+	var variation := float(abs(seed) % 7) / 6.0
+	var trunk_height := 1.65 + variation * 0.45
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.12
-	trunk_mesh.bottom_radius = 0.18
-	trunk_mesh.height = 1.5
+	trunk_mesh.top_radius = 0.10
+	trunk_mesh.bottom_radius = 0.19
+	trunk_mesh.height = trunk_height
 	trunk.mesh = trunk_mesh
-	trunk.position = pos + Vector3(0, 1.45, 0)
-	var trunk_material := StandardMaterial3D.new()
-	trunk_material.albedo_color = Color(0.18, 0.12, 0.10)
-	trunk.material_override = trunk_material
+	trunk.position = pos + Vector3(0, trunk_height * 0.5, 0)
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.19 + variation * 0.035, 0.105, 0.075)
+	bark.roughness = 0.96
+	trunk.material_override = bark
 	add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 0.85
-	crown_mesh.height = 1.7
-	crown.mesh = crown_mesh
-	crown.position = pos + Vector3(0, 2.55, 0)
-	var crown_material := StandardMaterial3D.new()
-	crown_material.albedo_color = Color(0.035, 0.28, 0.20)
-	crown_material.emission_enabled = true
-	crown_material.emission = Color(0.015, 0.12, 0.09)
-	crown_material.emission_energy_multiplier = 0.6
-	crown.material_override = crown_material
-	add_child(crown)
+	var leaf_palette := [Color(0.035, 0.20, 0.13), Color(0.045, 0.27, 0.16), Color(0.075, 0.24, 0.12), Color(0.025, 0.16, 0.14)]
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = leaf_palette[abs(seed) % leaf_palette.size()]
+	foliage.roughness = 0.92
+	var crown_center := pos + Vector3(0, trunk_height + 0.48, 0)
+	for branch_index in range(4):
+		var angle := float(branch_index) * TAU / 4.0 + variation
+		var branch := MeshInstance3D.new()
+		var branch_mesh := CylinderMesh.new()
+		branch_mesh.top_radius = 0.045
+		branch_mesh.bottom_radius = 0.085
+		branch_mesh.height = 0.82
+		branch.mesh = branch_mesh
+		var direction := Vector3(cos(angle), 0.58, sin(angle)).normalized()
+		branch.position = pos + Vector3(0, trunk_height * 0.72, 0) + direction * 0.34
+		branch.quaternion = Quaternion(Vector3.UP, direction)
+		branch.material_override = bark
+		add_child(branch)
+		var leaf_cluster := MeshInstance3D.new()
+		var leaf_mesh := SphereMesh.new()
+		leaf_mesh.radius = 0.62 + float((seed + branch_index) % 3) * 0.08
+		leaf_mesh.height = leaf_mesh.radius * 1.75
+		leaf_cluster.mesh = leaf_mesh
+		leaf_cluster.position = crown_center + Vector3(cos(angle) * 0.43, 0.02 * float(branch_index % 2), sin(angle) * 0.43)
+		leaf_cluster.scale = Vector3(1.0, 0.82, 1.0)
+		leaf_cluster.material_override = foliage
+		add_child(leaf_cluster)
+	var crown_top := MeshInstance3D.new()
+	var top_mesh := SphereMesh.new()
+	top_mesh.radius = 0.58
+	top_mesh.height = 1.0
+	crown_top.mesh = top_mesh
+	crown_top.position = crown_center + Vector3(0, 0.45, 0)
+	crown_top.material_override = foliage
+	add_child(crown_top)
 
 func _add_bus_stop(pos: Vector3, neon: Color, stop_name: String) -> void:
 	_add_box(pos + Vector3(0, 1.45, 0), Vector3(5.2, 0.12, 2.2), Color(0.035, 0.045, 0.09), true)
@@ -289,6 +330,34 @@ func _build_central_park() -> void:
 	# A landscaped 72m x 72m public park in the reserved central-east block.
 	var center := Vector3(50, 0, 50)
 	_add_box(center + Vector3(0, 0.06, 0), Vector3(70, 0.12, 70), Color(0.025, 0.10, 0.095), false)
+	var grass := MeshInstance3D.new()
+	var grass_mesh := PlaneMesh.new()
+	grass_mesh.size = Vector2(68, 68)
+	grass.mesh = grass_mesh
+	grass.position = center + Vector3(0, 0.125, 0)
+	var grass_shader := Shader.new()
+	grass_shader.code = """
+	shader_type spatial;
+	float hash21(vec2 p) {
+		p = fract(p * vec2(123.34, 456.21));
+		p += dot(p, p + 45.32);
+		return fract(p.x * p.y);
+	}
+	void fragment() {
+		vec2 cell = floor(UV * 260.0);
+		float fine_noise = hash21(cell);
+		float broad_noise = hash21(floor(UV * 34.0));
+		float variation = fine_noise * 0.10 + broad_noise * 0.12;
+		ALBEDO = mix(vec3(0.018, 0.075, 0.052), vec3(0.065, 0.16, 0.075), variation);
+		ROUGHNESS = 0.96;
+		METALLIC = 0.0;
+	}
+	"""
+	var grass_material := ShaderMaterial.new()
+	grass_material.shader = grass_shader
+	grass.material_override = grass_material
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grass)
 	_add_box(center + Vector3(0, 0.14, 0), Vector3(5.5, 0.08, 56), Color(0.10, 0.16, 0.18), false)
 	_add_box(center + Vector3(0, 0.15, 0), Vector3(56, 0.08, 5.5), Color(0.10, 0.16, 0.18), false)
 	_add_box(center + Vector3(0, 0.18, 0), Vector3(16, 0.12, 16), Color(0.045, 0.06, 0.13), false)
@@ -429,8 +498,28 @@ func _get_surface_material(color: Color, glowing: bool = false, surface_type: St
 		return _surface_material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.metallic = 0.52 if surface_type == "glass" else (0.18 if surface_type == "road" else 0.32)
-	material.roughness = 0.24 if surface_type == "glass" else (0.88 if surface_type == "road" else 0.62)
+	match surface_type:
+		"glass":
+			material.metallic = 0.08
+			material.roughness = 0.24
+		"road":
+			material.metallic = 0.02
+			material.roughness = 0.90
+		"concrete":
+			material.metallic = 0.02
+			material.roughness = 0.92
+		"metal":
+			material.metallic = 0.82
+			material.roughness = 0.30
+		"wood":
+			material.metallic = 0.0
+			material.roughness = 0.78
+		"vegetation":
+			material.metallic = 0.0
+			material.roughness = 0.95
+		_:
+			material.metallic = 0.16
+			material.roughness = 0.64
 	if surface_type == "glass":
 		material.emission_enabled = true
 		material.emission = color * 0.16
@@ -588,7 +677,23 @@ func _build_city_life() -> void:
 	water.mesh = plane
 	water.position = Vector3(226,-0.07,0)
 	var shader := Shader.new()
-	shader.code = "shader_type spatial;\nrender_mode cull_disabled;\nvoid fragment(){float w=sin(UV.y*90.0+TIME*1.5)*0.5+0.5; float r=smoothstep(0.7,0.98,sin(UV.x*100.0+UV.y*22.0+TIME*2.0)); ALBEDO=mix(vec3(0.005,0.04,0.1),vec3(0.0,0.32,0.48),r*0.5+w*0.08); ROUGHNESS=0.22; METALLIC=0.3; EMISSION=vec3(0.0,0.12,0.2)*r;}"
+	shader.code = """
+	shader_type spatial;
+	render_mode cull_disabled;
+	void fragment() {
+		float wave_a = sin(UV.y * 82.0 + TIME * 1.25);
+		float wave_b = sin(UV.x * 58.0 - TIME * 0.82 + UV.y * 17.0);
+		float ripple = wave_a * 0.035 + wave_b * 0.025;
+		float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+		vec3 deep_water = vec3(0.006, 0.045, 0.075);
+		vec3 shallow_water = vec3(0.012, 0.19, 0.24);
+		ALBEDO = mix(deep_water, shallow_water, 0.32 + ripple + fresnel * 0.34);
+		ROUGHNESS = 0.18 + fresnel * 0.12;
+		METALLIC = 0.08;
+		SPECULAR = 0.72;
+		EMISSION = vec3(0.0, 0.035, 0.052) * (0.25 + fresnel);
+	}
+	"""
 	var sm := ShaderMaterial.new()
 	sm.shader = shader
 	water.material_override = sm
@@ -601,6 +706,16 @@ func _process(delta: float) -> void:
 		_sun.rotation_degrees.x = -20.0 - daylight * 65.0
 		_sun.light_energy = 0.12 + daylight * 0.62
 		_sun.light_color = Color(0.42,0.55,1.0).lerp(Color(1.0,0.78,0.52),daylight)
+		if is_instance_valid(_sky_material):
+			var night_top := Color(0.006, 0.012, 0.035)
+			var day_top := Color(0.20, 0.42, 0.72)
+			var sunset_top := Color(0.22, 0.12, 0.20)
+			var sunset_amount := 1.0 - absf(daylight - 0.48) / 0.48
+			var sky_day := day_top.lerp(sunset_top, clampf(sunset_amount, 0.0, 1.0) * 0.58)
+			_sky_material.sky_top_color = night_top.lerp(sky_day, daylight)
+			_sky_material.sky_horizon_color = Color(0.018, 0.025, 0.065).lerp(Color(0.78, 0.43, 0.31), daylight * 0.72)
+		if is_instance_valid(_environment):
+			_environment.ambient_light_energy = 0.18 + daylight * 0.58
 	for car in _cars:
 		var route: Array = car.get_meta("route")
 		var distance := fposmod(float(car.get_meta("phase")) + _city_clock * 28.0, 400.0)
