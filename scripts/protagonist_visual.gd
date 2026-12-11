@@ -95,7 +95,7 @@ func _build_skeleton() -> void:
 	_add_bone("Neck", "Chest", Vector3(0, 0.25, 0))
 	_add_bone("Head", "Neck", Vector3(0, 0.13, 0))
 	for side in ["L", "R"]:
-		var sign := -1.0 if side == "L" else 1.0
+		var sign: float = -1.0 if side == "L" else 1.0
 		_add_bone("Clavicle_" + side, "Chest", Vector3(sign * 0.17, 0.13, 0))
 		_add_bone("UpperArm_" + side, "Clavicle_" + side, Vector3(sign * 0.10, 0, 0))
 		_add_bone("LowerArm_" + side, "UpperArm_" + side, Vector3(0, -0.30, 0))
@@ -262,24 +262,24 @@ func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta
 		return
 
 	phase += delta * (10.5 if sprinting else 7.2)
-	var blend := clamp(speed_ratio, 0.0, 1.25) if moving else 0.0
-	var crouch_amount := 1.0 if crouching else 0.0
-	var air_amount := 1.0 if not grounded else 0.0
-	var backward_amount := 1.0 if move_input.y > 0.25 else 0.0
-	var lateral_amount := clampf(absf(move_input.x), 0.0, 1.0)
-	var lateral_sign := signf(move_input.x)
-	var stride := sin(phase) * 0.58 * blend * (1.0 - backward_amount * 1.65)
+	var blend: float = clampf(speed_ratio, 0.0, 1.25) if moving else 0.0
+	var crouch_amount: float = 1.0 if crouching else 0.0
+	var air_amount: float = 1.0 if not grounded else 0.0
+	var backward_amount: float = 1.0 if move_input.y > 0.25 else 0.0
+	var lateral_amount: float = clampf(absf(move_input.x), 0.0, 1.0)
+	var lateral_sign: float = signf(move_input.x)
+	var stride: float = sin(phase) * 0.58 * blend * (1.0 - backward_amount * 1.65)
 	if landed:
 		landing_blend = 1.0
 	landing_blend = move_toward(landing_blend, 0.0, delta * 3.8)
-	var jump_pose := clampf(vertical_speed / 5.0, 0.0, 1.0)
-	var fall_pose := clampf(-vertical_speed / 8.0, 0.0, 1.0) * air_amount
-	var landing_pose := landing_blend
+	var jump_pose: float = clampf(vertical_speed / 5.0, 0.0, 1.0)
+	var fall_pose: float = clampf(-vertical_speed / 8.0, 0.0, 1.0) * air_amount
+	var landing_pose: float = landing_blend
 
 	for side in ["L", "R"]:
 		var sign := -1.0 if side == "L" else 1.0
-		var leg_swing := stride * sign
-		var side_step := cos(phase) * lateral_amount * lateral_sign * 0.20
+		var leg_swing: float = stride * sign
+		var side_step: float = cos(phase) * lateral_amount * lateral_sign * 0.20
 		skeleton.set_bone_pose_rotation(int(bone_ids["Thigh_" + side]), Quaternion.from_euler(Vector3(leg_swing - crouch_amount * 0.62 + backward_amount * 0.12, side_step, 0.0)))
 		_set_rotation("Calf_" + side, Vector3.RIGHT, maxf(0.0, -leg_swing) * 0.75 + crouch_amount * 1.05 + landing_pose * 0.35)
 		_set_rotation("Foot_" + side, Vector3.RIGHT, -crouch_amount * 0.35 - air_amount * 0.12)
