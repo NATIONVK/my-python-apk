@@ -1,0 +1,228 @@
+import bpy
+import math
+from mathutils import Vector
+from pathlib import Path
+
+# Procedural source asset builder for HACKER PROTOCOL: CYBER WORLD.
+# This creates a modular, rigged, animation-bearing GLB blockout.
+# It is an asset-pipeline milestone, not a substitute for a hand-sculpted AAA scan.
+
+OUT = Path(__file__).resolve().parents[1] / "build" / "protagonist"
+OUT.mkdir(parents=True, exist_ok=True)
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.armatures, bpy.data.materials, bpy.data.actions):
+    pass
+
+def mat(name, color, rough=0.7, metal=0.0):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    bs = m.node_tree.nodes.get("Principled BSDF")
+    bs.inputs["Base Color"].default_value = (*color, 1)
+    bs.inputs["Roughness"].default_value = rough
+    bs.inputs["Metallic"].default_value = metal
+    return m
+
+skin = mat("M_Skin_Base", (0.34, 0.19, 0.13), .56)
+hair = mat("M_Hair_Black", (.012, .009, .014), .82)
+jacket = mat("M_Tactical_Jacket", (.018, .026, .038), .78)
+fabric = mat("M_Cargo_Fabric", (.035, .043, .055), .88)
+shirt = mat("M_Inner_Shirt", (.10, .11, .13), .9)
+rubber = mat("M_Rubber", (.009, .012, .017), .72)
+red = mat("M_Signal_Red", (.48, .012, .028), .48)
+metal = mat("M_Brushed_Metal", (.22, .25, .29), .34, .72)
+white = mat("M_Eye_White", (.78, .82, .84), .25)
+iris = mat("M_Iris", (.08, .25, .31), .22)
+sole = mat("M_Sole", (.018, .021, .026), .86)
+
+def uv(name, loc, scale, material, seg=24, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
+    o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.data.materials.append(material); return o
+
+def capsule(name, a, b, radius, material):
+    mid=(Vector(a)+Vector(b))*0.5
+    vec=Vector(b)-Vector(a)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, location=mid)
+    o=bpy.context.object; o.name=name
+    o.scale=(radius, radius, vec.length*0.5+radius)
+    o.rotation_mode='QUATERNION'; o.rotation_quaternion=Vector((0,0,1)).rotation_difference(vec.normalized())
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    o.data.materials.append(material); return o
+
+def cube(name, loc, scale, material, bevel=.025):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o=bpy.context.object; o.name=name; o.dimensions=scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        mod=o.modifiers.new("Soft_Edges","BEVEL"); mod.width=bevel; mod.segments=2
+        o.modifiers.new("Weighted_Normals","WEIGHTED_NORMAL")
+    o.data.materials.append(material); return o
+
+# Coordinate convention: +Z up, character faces -Y.
+# 1 unit = 1 metre; target height approximately 1.78m.
+bones = [
+ ("Hips",None,(0,0,.94),(0,0,1.02)),
+ ("Spine","Hips",(0,0,1.02),(0,0,1.25)),
+ ("Spine1","Spine",(0,0,1.25),(0,0,1.47)),
+ ("Neck","Spine1",(0,0,1.47),(0,0,1.60)),
+ ("Head","Neck",(0,0,1.60),(0,0,1.78)),
+ ("LeftShoulder","Spine1",(-.18,0,1.43),(-.29,0,1.42)),
+ ("LeftArm","LeftShoulder",(-.29,0,1.42),(-.31,0,1.13)),
+ ("LeftForeArm","LeftArm",(-.31,0,1.13),(-.31,0,.91)),
+ ("LeftHand","LeftForeArm",(-.31,0,.91),(-.31,-.01,.82)),
+ ("RightShoulder","Spine1",(.18,0,1.43),(.29,0,1.42)),
+ ("RightArm","RightShoulder",(.29,0,1.42),(.31,0,1.13)),
+ ("RightForeArm","RightArm",(.31,0,1.13),(.31,0,.91)),
+ ("RightHand","RightForeArm",(.31,0,.91),(.31,-.01,.82)),
+ ("LeftUpLeg","Hips",(-.13,0,.93),(-.14,0,.53)),
+ ("LeftLeg","LeftUpLeg",(-.14,0,.53),(-.14,0,.13)),
+ ("LeftFoot","LeftLeg",(-.14,0,.13),(-.14,-.15,.07)),
+ ("RightUpLeg","Hips",(.13,0,.93),(.14,0,.53)),
+ ("RightLeg","RightUpLeg",(.14,0,.53),(.14,0,.13)),
+ ("RightFoot","RightLeg",(.14,0,.13),(.14,-.15,.07)),
+]
+arm_data=bpy.data.armatures.new("HP_Humanoid_Armature")
+arm=bpy.data.objects.new("HP_Protagonist_Rig",arm_data)
+bpy.context.collection.objects.link(arm)
+bpy.context.view_layer.objects.active=arm; arm.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT')
+for name,parent,head,tail in bones:
+    eb=arm_data.edit_bones.new(name); eb.head=head; eb.tail=tail
+    if parent: eb.parent=arm_data.edit_bones[parent]
+bpy.ops.object.mode_set(mode='OBJECT')
+arm.show_in_front=True
+
+# Bind modular meshes rigidly to the closest intended bone. These are valid
+# skinned mesh parts; final deformation weights need artist review/refinement.
+parts=[]
+def bind(o, bone):
+    o.parent=arm
+    vg=o.vertex_groups.new(name=bone)
+    vg.add(list(range(len(o.data.vertices))),1.0,'REPLACE')
+    mod=o.modifiers.new("HP_Armature","ARMATURE"); mod.object=arm
+    parts.append(o)
+    return o
+
+def add(o,b): bind(o,b); return o
+
+# Core body and clothing layers
+add(uv("Head_Face",(0,0,1.68),(.115,.105,.145),skin,32,24),"Head")
+add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
+add(uv("Hair_Front",(0,-.092,1.735),(.105,.035,.055),hair,20,12),"Head")
+for s,side in [(-1,"L"),(1,"R")]:
+    add(uv("Ear_"+side,(s*.116,0,1.67),(.027,.035,.045),skin,16,10),"Head")
+    add(uv("Eye_"+side,(s*.044,-.098,1.70),(.022,.012,.012),white,16,10),"Head")
+    add(uv("Iris_"+side,(s*.044,-.109,1.70),(.009,.006,.009),iris,12,8),"Head")
+    add(cube("Brow_"+side,(s*.044,-.103,1.724),(.045,.014,.009),hair,.006),"Head")
+add(uv("Nose",(0,-.112,1.67),(.022,.035,.038),skin,16,10),"Head")
+add(cube("Earpiece",( -.145,.0,1.67),(.035,.045,.045),metal,.01),"Head")
+add(capsule("Neck_Mesh",(0,0,1.48),(0,0,1.61),.065,skin),"Neck")
+add(uv("Inner_TShirt",(0,.005,1.31),(.205,.12,.22),shirt,24,16),"Spine")
+add(uv("Jacket_Torso",(0,0,1.31),(.235,.145,.25),jacket,24,16),"Spine")
+add(cube("Jacket_Zip",(0,-.148,1.32),(.012,.014,.35),red,.004),"Spine")
+for s,side in [(-1,"L"),(1,"R")]:
+    add(cube("Chest_Pocket_"+side,(s*.145,-.14,1.39),(.105,.025,.12),rubber,.012),"Spine1")
+    add(cube("Pocket_Flap_"+side,(s*.145,-.158,1.455),(.11,.018,.025),red,.005),"Spine1")
+add(uv("Cargo_Pelvis",(0,0,.94),(.205,.12,.16),fabric,24,16),"Hips")
+add(cube("Utility_Belt",(0,-.012,1.00),(.43,.25,.055),rubber,.015),"Hips")
+add(cube("Belt_Buckle",(0,-.145,1.00),(.07,.018,.045),metal,.006),"Hips")
+# Backpack on back (+Y)
+add(cube("Backpack_Main",(0,.18,1.34),(.31,.14,.36),rubber,.045),"Spine1")
+add(cube("Backpack_Top",(0,.18,1.54),(.25,.13,.08),jacket,.025),"Spine1")
+add(cube("Backpack_Stripe",(0,.255,1.34),(.19,.012,.018),red,.004),"Spine1")
+
+# Arms, sleeves, gloves and five visible finger segments per hand.
+for s,side,sh,el,wr,hand in [
+ (-1,"L",(-.29,0,1.42),(-.31,0,1.13),(-.31,0,.91),(-.31,-.01,.82)),
+ (1,"R",(.29,0,1.42),(.31,0,1.13),(.31,0,.91),(.31,-.01,.82))]:
+    add(capsule("Jacket_Sleeve_"+side,sh,el,.088,jacket),"LeftArm" if s<0 else "RightArm")
+    add(capsule("Forearm_Sleeve_"+side,el,wr,.074,jacket),"LeftForeArm" if s<0 else "RightForeArm")
+    add(uv("Glove_Palm_"+side,hand,(.065,.05,.075),rubber,16,10),"LeftHand" if s<0 else "RightHand")
+    for i in range(4):
+        x=hand[0]+s*(.045-i*.027)
+        add(capsule("Glove_Finger_"+side+str(i),(x,-.015,.80),(x,-.025,.755),.012,rubber),"LeftHand" if s<0 else "RightHand")
+    add(capsule("Glove_Thumb_"+side,(hand[0]+s*.06,-.02,.83),(hand[0]+s*.085,-.035,.79),.014,rubber),"LeftHand" if s<0 else "RightHand")
+    add(cube("Wrist_Device_"+side,(wr[0],-.085,.91),(.07,.035,.08),metal,.01),"LeftForeArm" if s<0 else "RightForeArm")
+    add(cube("Sleeve_Patch_"+side,(sh[0]+s*.05,-.09,1.30),(.075,.02,.055),red,.008),"LeftArm" if s<0 else "RightArm")
+
+# Cargo trousers, articulated legs and boots.
+for s,side in [(-1,"L"),(1,"R")]:
+    hip=(s*.14,0,.91); knee=(s*.14,0,.53); ankle=(s*.14,0,.13)
+    add(capsule("Cargo_Thigh_"+side,hip,knee,.105,fabric),"LeftUpLeg" if s<0 else "RightUpLeg")
+    add(cube("Cargo_Pocket_"+side,(s*.19,-.105,.70),(.12,.035,.14),rubber,.012),"LeftUpLeg" if s<0 else "RightUpLeg")
+    add(capsule("Cargo_Calf_"+side,knee,ankle,.078,fabric),"LeftLeg" if s<0 else "RightLeg")
+    add(cube("Knee_Pad_"+side,(s*.14,-.09,.53),(.14,.035,.12),rubber,.02),"LeftLeg" if s<0 else "RightLeg")
+    add(cube("Tactical_Boot_"+side,(s*.14,-.075,.075),(.15,.29,.13),rubber,.025),"LeftFoot" if s<0 else "RightFoot")
+    add(cube("Boot_Sole_"+side,(s*.14,-.075,.012),(.155,.30,.025),sole,.008),"LeftFoot" if s<0 else "RightFoot")
+
+# Action creation helper: keyed bone rotations; clips export as independent GLB actions.
+def action(name, frames, poses):
+    bpy.context.scene.frame_start=frames[0]; bpy.context.scene.frame_end=frames[-1]
+    bpy.context.view_layer.objects.active=arm
+    bpy.ops.object.mode_set(mode='POSE')
+    for bone_name, keys in poses.items():
+        pb=arm.pose.bones.get(bone_name)
+        if not pb: continue
+        pb.rotation_mode='XYZ'
+        for frame,rot in keys:
+            pb.rotation_euler=rot
+            pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    act=arm.animation_data.action
+    act.name=name
+    for fc in act.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation='BEZIER'
+    return act
+
+def cyc(name, frames, stride, arm_swing, crouch=0):
+    p={}
+    for b,sign in [("LeftUpLeg",1),("RightUpLeg",-1)]:
+        p[b]=[(frames[0],(stride*sign,0,0)),(frames[1],(-stride*sign,0,0)),(frames[2],(stride*sign,0,0))]
+    for b,sign in [("LeftArm",-1),("RightArm",1)]:
+        p[b]=[(frames[0],(arm_swing*sign,0,0)),(frames[1],(-arm_swing*sign,0,0)),(frames[2],(arm_swing*sign,0,0))]
+    for b in ["LeftLeg","RightLeg"]:
+        p[b]=[(frames[0],(0,0,0)),(frames[1],(.22,0,0)),(frames[2],(0,0,0))]
+    p["Spine"]=[(frames[0],(crouch,0,0)),(frames[1],(crouch+.035,0,0)),(frames[2],(crouch,0,0))]
+    return action(name,frames,p)
+
+scene=bpy.context.scene
+scene.frame_set(1)
+actions=[]
+actions.append(cyc("HP_Idle",(1,16,32),.025,.025))
+actions.append(cyc("HP_Walk",(1,8,16),.42,.32))
+actions.append(cyc("HP_Run",(1,6,12),.68,.52))
+actions.append(cyc("HP_Sprint",(1,5,10),.82,.66,.08))
+actions.append(cyc("HP_Crouch_Walk",(1,8,16),.24,.16,.48))
+actions.append(cyc("HP_Sneak",(1,9,18),.18,.10,.40))
+actions.append(action("HP_Jump",(1,12,24),{
+ "LeftUpLeg":[(1,(0,0,0)),(12,(.42,0,0)),(24,(0,0,0))],
+ "RightUpLeg":[(1,(0,0,0)),(12,(.42,0,0)),(24,(0,0,0))],
+ "LeftArm":[(1,(0,0,0)),(12,(-1.0,0,0)),(24,(0,0,0))],
+ "RightArm":[(1,(0,0,0)),(12,(-1.0,0,0)),(24,(0,0,0))]}))
+actions.append(action("HP_Fall",(1,12,24),{"Spine":[(1,(0,0,0)),(12,(.22,0,0)),(24,(.22,0,0))],"LeftArm":[(1,(0,0,0)),(12,(-.7,0,0)),(24,(-.7,0,0))],"RightArm":[(1,(0,0,0)),(12,(-.7,0,0)),(24,(-.7,0,0))]}))
+actions.append(action("HP_Landing",(1,6,12),{"Spine":[(1,(0,0,0)),(6,(.32,0,0)),(12,(0,0,0))],"LeftUpLeg":[(1,(0,0,0)),(6,(.45,0,0)),(12,(0,0,0))],"RightUpLeg":[(1,(0,0,0)),(6,(.45,0,0)),(12,(0,0,0))]}))
+actions.append(action("HP_Turn_Left",(1,8,16),{"Spine":[(1,(0,0,0)),(8,(0,0,-.5)),(16,(0,0,0))]}))
+actions.append(action("HP_Turn_Right",(1,8,16),{"Spine":[(1,(0,0,0)),(8,(0,0,.5)),(16,(0,0,0))]}))
+actions.append(cyc("HP_Move_Backward",(1,8,16),-.32,-.22))
+actions.append(cyc("HP_Strafe_Left",(1,8,16),.25,.20))
+actions.append(cyc("HP_Strafe_Right",(1,8,16),-.25,-.20))
+actions.append(action("HP_Climb",(1,8,16),{"LeftArm":[(1,(-.9,0,0)),(8,(-.25,0,0)),(16,(-.9,0,0))],"RightArm":[(1,(-.25,0,0)),(8,(-.9,0,0)),(16,(-.25,0,0))],"LeftUpLeg":[(1,(.4,0,0)),(8,(0,0,0)),(16,(.4,0,0))],"RightUpLeg":[(1,(0,0,0)),(8,(.4,0,0)),(16,(0,0,0))]}))
+actions.append(action("HP_Sit",(1,12,24),{"LeftUpLeg":[(1,(0,0,0)),(12,(1.15,0,0)),(24,(1.15,0,0))],"RightUpLeg":[(1,(0,0,0)),(12,(1.15,0,0)),(24,(1.15,0,0))],"LeftLeg":[(1,(0,0,0)),(12,(-1.25,0,0)),(24,(-1.25,0,0))],"RightLeg":[(1,(0,0,0)),(12,(-1.25,0,0)),(24,(-1.25,0,0))]}))
+actions.append(action("HP_Interact",(1,12,24),{"LeftArm":[(1,(0,0,0)),(12,(-1.15,0,0)),(24,(0,0,0))],"LeftForeArm":[(1,(0,0,0)),(12,(-.55,0,0)),(24,(0,0,0))]}))
+actions.append(action("HP_Damage",(1,5,12),{"Spine":[(1,(0,0,0)),(5,(.45,0,0)),(12,(0,0,0))],"Head":[(1,(0,0,0)),(5,(.2,0,0)),(12,(0,0,0))]}))
+actions.append(action("HP_Death",(1,12,30),{"Spine":[(1,(0,0,0)),(12,(1.2,0,0)),(30,(1.55,0,0))],"LeftUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))],"RightUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))]}))
+
+# Export base model and all named clips. Blender GLB exporter writes skinning and actions.
+bpy.ops.object.select_all(action='DESELECT')
+for o in [arm]+parts: o.select_set(True)
+bpy.context.view_layer.objects.active=arm
+scene.frame_start=1; scene.frame_end=32
+bpy.ops.export_scene.gltf(filepath=str(OUT/"HP_Protagonist_LOD0.glb"),
+    export_format='GLB', use_selection=True, export_apply=False,
+    export_animations=True, export_skins=True, export_morph=False,
+    export_yup=True, export_materials='EXPORT', export_image_format='AUTO',
+    export_nla_strips=True, export_force_sampling=True)
+print("Generated", OUT/"HP_Protagonist_LOD0.glb")
+print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
