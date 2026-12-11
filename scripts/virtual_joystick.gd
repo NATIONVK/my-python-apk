@@ -5,6 +5,7 @@ signal value_changed(value: Vector2)
 
 @export_range(0.0, 0.45, 0.01) var dead_zone: float = 0.14
 @export var camera_mode: bool = false
+@export_range(104.0, 190.0, 2.0) var joystick_size: float = 148.0
 
 var _touch_index: int = -1
 var _value := Vector2.ZERO
@@ -12,7 +13,7 @@ var _knob_offset := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(148.0, 148.0)
+	custom_minimum_size = Vector2(joystick_size, joystick_size)
 	size = custom_minimum_size
 	queue_redraw()
 
