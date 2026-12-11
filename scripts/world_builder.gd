@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 const GRAPHICS_QUALITY_SCRIPT := preload("res://scripts/graphics_quality.gd")
+const WORLD_GRAPHICS_SCRIPT := preload("res://scripts/world_graphics_overhaul.gd")
 const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_build_city_gates()
 	_build_neon_advertising()
 	_build_landmarks()
+	WORLD_GRAPHICS_SCRIPT.apply(self)
 	_build_city_life()
 	_apply_graphics_quality()
 	var player := PLAYER_SCENE.instantiate()
