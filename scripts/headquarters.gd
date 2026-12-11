@@ -120,8 +120,8 @@ func _build_world_elevator_marker() -> void:
 
 func _build_elevator_doors() -> void:
 	# Paired sliding doors at the underground exit and the city re-entry marker.
-	_create_sliding_door(Vector3(0.0, -13.65, 20.55), "HQ EXIT DOOR")
-	_create_sliding_door(Vector3(0.0, 2.55, 22.0), "SURFACE ENTRY DOOR")
+	_create_sliding_door(Vector3(0.0, -15.65, 20.55), "HQ EXIT DOOR")
+	_create_sliding_door(Vector3(0.0, 2.225, 22.0), "SURFACE ENTRY DOOR")
 
 func _create_sliding_door(center: Vector3, door_name: String) -> void:
 	var door_root := Node3D.new()
@@ -191,7 +191,7 @@ func _set_elevator_door_open(index: int, should_open: bool) -> void:
 	if index < 0 or index >= _elevator_doors.size():
 		return
 	var door: Dictionary = _elevator_doors[index]
-	if bool(door.closed) == should_open:
+	if (not bool(door.closed)) == should_open:
 		return
 
 	var active_tween: Tween = door.tween
