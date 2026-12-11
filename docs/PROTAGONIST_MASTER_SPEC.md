@@ -117,10 +117,10 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Godot resource validation confirmed the LOD0 GLB imports as a PackedScene with 141 non-null MeshInstance3D resources and 19 AnimationPlayer clips.
 - Godot headless project import, GLB resource validation and main-scene smoke validation have passed on the validated build. The headless renderer is not a substitute for visual GPU or phone testing.
 
-### Still outstanding before production-ready acceptance
+### Additional work committed (2026-12-11)\n- Added shader-based procedural micro-surface variation to skin, jacket and cargo fabric materials in `tools/generate_protagonist.py`.\n- Added basic upper/lower lip and chin geometry to improve the face blockout.\n- These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow is triggered by the generator update and must complete successfully before the new GLBs can be considered generated.\n\n### Still outstanding before production-ready acceptance
 - The current model is procedural primitive-derived geometry with strand-like hair details, not a sculpted photorealistic human face/body.
 - Mesh parts use rigid one-bone weights. Continuous skin deformation and artist-refined skin weights are not complete.
-- Current materials are procedural Principled materials; no authored 2K/4K PBR image maps, skin pore maps, detailed normal/roughness atlases or texture baking pipeline yet.
+- Procedural Principled materials now include subtle shader-based skin microdetail and fabric-grain bump variation. This is a lightweight mobile-friendly enhancement, not authored skin pore maps or production PBR texture sets. No authored 2K/4K albedo, normal, roughness atlases or texture-baking pipeline yet.
 - No facial blendshapes, eyelid/eye-direction rig or polished facial expressions.
 - Animation clips are procedural keyed poses, not motion-captured or animator-polished. Every action requires visual review and refinement.
 - Runtime LOD switching is implemented: LOD0 is selected within 18 m of the active camera, LOD1 from 18–42 m and LOD2 beyond 42 m. Visual transition quality and real-device performance still need review.
