@@ -30,6 +30,10 @@ func _ready() -> void:
 func register_player(value: CharacterBody3D) -> void:
 	player = value
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(panel) and panel.visible:
+		_close_panel()
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
@@ -100,7 +104,7 @@ func _build_world_elevator_marker() -> void:
 	_box(_world_entry_position + Vector3(0, 2.6, -2.5), Vector3(5.5, 5.2, 0.25), Color(0.025, 0.05, 0.1), false)
 	_box(_world_entry_position + Vector3(0, 5.25, -2.5), Vector3(5.5, 0.12, 0.3), CYAN, false, true)
 	_add_title(_world_entry_position + Vector3(0, 4.3, -2.25), "HQ ELEVATOR  //  ENTER", CYAN)
-	_add_station("world_entry", "HEADQUARTERS ELEVATOR", "Enter the underground headquarters.", Vector3(0, 0.0, 15.2), CYAN)
+	_add_station("world_entry", "HEADQUARTERS ELEVATOR", "Enter the underground headquarters.", Vector3(0, 0.0, 22.0), CYAN)
 
 func _build_interface() -> void:
 	hud_layer = CanvasLayer.new()
