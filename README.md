@@ -24,7 +24,7 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 - Animated traffic signal lights at selected intersections.
 - A moving metro shuttle on a short visible track near Metro 01.
 - A procedural animated river surface using a lightweight spatial shader.
-- A slow day/night lighting cycle for the city atmosphere.\n- Pulsing neon billboard text for a more animated cyberpunk streetscape.
+- A configurable day/night controller with dynamic sun/moon lighting, sky transitions, outdoor street lamps, rain particles and weather-driven fog.\n- Pulsing neon billboard text for a more animated cyberpunk streetscape.
 - Perimeter walls defining the 500m x 500m prototype boundary.
 - Collision on the ground, buildings and map boundary.
 - Player spawn point and first-person / third-person exploration.
@@ -47,8 +47,10 @@ This is a playable greybox-style map foundation, not a finished open world. Most
 
 | Action | Windows | Android |
 |---|---|---|
-| Move | W, A, S, D | Direction buttons |
+
 | Sprint | Shift | RUN |
+| Move | W, A, S, D | Left analog joystick |
+| Look | Mouse | Right camera joystick |
 | Jump | Space | JUMP |
 | Camera | V | CAM |
 | Crouch | Ctrl | CROUCH |
