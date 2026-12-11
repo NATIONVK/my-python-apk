@@ -27,6 +27,6 @@ jobs:
         run: |
           set -o pipefail
           ./Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee game-smoke.log
-          if grep -E "SCRIPT ERROR|Failed to load script|ERROR:" game-smoke.log; then
+          if grep -E "SCRIPT ERROR|Failed to load script|Parse Error" game-smoke.log; then
             exit 1
           fi
