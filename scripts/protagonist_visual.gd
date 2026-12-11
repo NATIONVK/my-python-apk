@@ -3,16 +3,72 @@ extends Node3D
 ## Uses a real Skeleton3D hierarchy and BoneAttachment3D rigid segments.
 ## Production skinned topology, facial blendshapes and authored motion clips remain future asset work.
 
+const IMPORTED_MODEL_PATH := "res://assets/characters/protagonist/generated/HP_Protagonist_LOD0.glb"
+
 var skeleton: Skeleton3D
 var bone_ids: Dictionary = {}
 var attachments: Dictionary = {}
 var phase := 0.0
 var crouched_visual := false
 var landing_blend := 0.0
+var imported_model: Node3D
+var imported_animation_player: AnimationPlayer
+var imported_model_active := false
+var current_clip := ""
+var landing_hold := 0.0
 
 func _ready() -> void:
+	if ResourceLoader.exists(IMPORTED_MODEL_PATH):
+		var packed_model := load(IMPORTED_MODEL_PATH) as PackedScene
+		if packed_model:
+			imported_model = packed_model.instantiate() as Node3D
+			if imported_model:
+				add_child(imported_model)
+				imported_animation_player = _find_animation_player(imported_model)
+				if imported_animation_player:
+					imported_model_active = true
+					_configure_imported_animations()
+					_play_imported_clip("HP_Idle")
+					return
+	# Keep a procedural fallback for editor checkouts made before the GLB asset is generated.
 	_build_skeleton()
 	_build_attached_meshes()
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found:
+			return found
+	return null
+
+func _resolve_imported_clip(requested: String) -> String:
+	if not imported_animation_player:
+		return ""
+	if imported_animation_player.has_animation(requested):
+		return requested
+	for clip_name in imported_animation_player.get_animation_list():
+		if clip_name.ends_with(requested):
+			return clip_name
+	return ""
+
+func _configure_imported_animations() -> void:
+	var looping := ["HP_Idle", "HP_Walk", "HP_Run", "HP_Sprint", "HP_Crouch_Walk", "HP_Sneak", "HP_Move_Backward", "HP_Strafe_Left", "HP_Strafe_Right", "HP_Fall"]
+	for requested in looping:
+		var clip_name := _resolve_imported_clip(requested)
+		if not clip_name.is_empty():
+			imported_animation_player.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
+
+func _play_imported_clip(requested: String, speed: float = 1.0) -> bool:
+	var clip_name := _resolve_imported_clip(requested)
+	if clip_name.is_empty():
+		return false
+	if current_clip != clip_name:
+		imported_animation_player.play(clip_name, 0.18)
+		current_clip = clip_name
+	imported_animation_player.speed_scale = clampf(speed, 0.65, 1.5)
+	return true
 
 func _material(color: Color, roughness: float = 0.72, metallic: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -178,6 +234,33 @@ func _set_rotation(bone_name: String, axis: Vector3, angle: float) -> void:
 	skeleton.set_bone_pose_rotation(int(bone_ids[bone_name]), Quaternion(axis, angle))
 
 func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta: float, vertical_speed: float = 0.0, grounded: bool = true, crouching: bool = false, move_input: Vector2 = Vector2.ZERO, landed: bool = false) -> void:
+	if imported_model_active:
+		if landed:
+			landing_hold = 0.34
+		landing_hold = maxf(0.0, landing_hold - delta)
+		var requested := "HP_Idle"
+		if not grounded:
+			requested = "HP_Jump" if vertical_speed > 0.15 else "HP_Fall"
+		elif landing_hold > 0.0:
+			requested = "HP_Landing"
+		elif moving:
+			if crouching:
+				requested = "HP_Sneak"
+			elif move_input.y > 0.25:
+				requested = "HP_Move_Backward"
+			elif absf(move_input.x) > 0.45 and absf(move_input.y) < 0.4:
+				requested = "HP_Strafe_Left" if move_input.x < 0.0 else "HP_Strafe_Right"
+			elif sprinting:
+				requested = "HP_Sprint"
+			elif speed_ratio > 0.68:
+				requested = "HP_Run"
+			else:
+				requested = "HP_Walk"
+		var playback_speed := 1.0 if requested in ["HP_Idle", "HP_Landing"] else clampf(speed_ratio * 1.15, 0.8, 1.35)
+		if not _play_imported_clip(requested, playback_speed):
+			_play_imported_clip("HP_Idle")
+		return
+
 	phase += delta * (10.5 if sprinting else 7.2)
 	var blend := clamp(speed_ratio, 0.0, 1.25) if moving else 0.0
 	var crouch_amount := 1.0 if crouching else 0.0
