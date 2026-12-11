@@ -38,6 +38,7 @@ jobs:
           git add assets/characters/protagonist/generated/*.glb
           if ! git diff --cached --quiet; then
             git commit -m "assets: generate protagonist GLB LOD package"
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
       - name: Upload protagonist asset package
