@@ -9,7 +9,7 @@ on:
 
 # Keep only the newest validation run for a branch.
 concurrency:
-  group: godot-project-check-${{ github.ref }}
+  group: godot-project-check-global
   cancel-in-progress: true
 
 jobs:
