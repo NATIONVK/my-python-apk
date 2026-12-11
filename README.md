@@ -36,9 +36,10 @@ This is a playable greybox-style map foundation, not a finished open world. Most
 
 - Added a Blender source generator at `tools/generate_protagonist.py`.
 - Generated and committed a humanoid GLB character with 47 bones, including articulated finger chains, 141 modular mesh parts and 19 named animation clips.
-- Generated LOD0, LOD1 and LOD2 variants. The verified build measured approximately 25,076, 14,432 and 6,917 triangles respectively.
+- Generated LOD0, LOD1 and LOD2 variants. The latest verified build measured approximately 27,380, 15,774 and 7,557 triangles respectively.
+- Generated a separate `HP_Protagonist_FP_Arms.glb` viewmodel. Godot attaches it to the first-person camera and shares the animation state with the main character.
 - Added an editable Blender source project workflow; the asset workflow publishes the GLB variants and source `.blend` into `assets/characters/protagonist/`.
-- Godot loads the generated LOD0 model on non-headless targets and selects imported locomotion/action clips from movement state. A procedural fallback is retained for headless validation.
+- Godot loads the generated model on non-headless targets, switches LOD by camera distance (18 m / 42 m thresholds), and selects imported locomotion/action clips from movement state. First-person mode hides the third-person body and shows the dedicated arms viewmodel. A procedural fallback is retained for headless validation.
 - Player controller includes walk, sprint, jump, crouch, camera switching, mouse/touch look, floor snapping and slope configuration.
 - This is a procedural rigged blockout, not a finished photorealistic AAA sculpt. Detailed PBR image textures, continuous skin deformation, facial blendshapes, polished animation, automatic distance-based LOD switching, IK and dedicated first-person arms remain outstanding.
 
