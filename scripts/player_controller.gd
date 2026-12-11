@@ -17,12 +17,20 @@ var collision_shape: CollisionShape3D
 var first_person := false
 var is_crouching := false
 var was_grounded := true
+var first_person_arms: Node3D
 
 func _ready() -> void:
 	camera_pivot = $CameraPivot
 	camera = $CameraPivot/Camera3D
 	character_visual = $CharacterVisual
 	collision_shape = $CollisionShape3D
+	if character_visual.has_method("create_first_person_arms"):
+		first_person_arms = character_visual.call("create_first_person_arms") as Node3D
+		if first_person_arms:
+			camera.add_child(first_person_arms)
+			first_person_arms.position = Vector3(0.0, -1.42, -0.34)
+			first_person_arms.visible = false
+			_set_viewmodel_shadow(first_person_arms)
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(48.0)
 	if not OS.has_feature("mobile"):
@@ -83,8 +91,17 @@ func _physics_process(delta: float) -> void:
 		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta, velocity.y, grounded_after, is_crouching, input_vector, landed)
 	was_grounded = grounded_after
 
+func _set_viewmodel_shadow(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_set_viewmodel_shadow(child)
+
 func toggle_camera() -> void:
 	first_person = not first_person
 	camera.position = Vector3(0, 0, 0.08) if first_person else Vector3(0, 0, 4.5)
 	camera_pivot.position.y = 1.62 if first_person else 1.55
-	character_visual.visible = not first_person
+	if character_visual.has_method("set_first_person"):
+		character_visual.call("set_first_person", first_person)
+	else:
+		character_visual.visible = not first_person
