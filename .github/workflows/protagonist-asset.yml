@@ -8,6 +8,9 @@ on:
       - ".github/workflows/protagonist-asset.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   generate:
     runs-on: ubuntu-24.04
@@ -26,6 +29,17 @@ jobs:
           test -s build/protagonist/HP_Protagonist_LOD1.glb
           test -s build/protagonist/HP_Protagonist_LOD2.glb
           ls -lh build/protagonist/*.glb
+      - name: Commit generated GLB assets to repository
+        run: |
+          mkdir -p assets/characters/protagonist/generated
+          cp build/protagonist/*.glb assets/characters/protagonist/generated/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/protagonist/generated/*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "assets: generate protagonist GLB LOD package"
+            git push
+          fi
       - name: Upload protagonist asset package
         uses: actions/upload-artifact@v4
         with:
