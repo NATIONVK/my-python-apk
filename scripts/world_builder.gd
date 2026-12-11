@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
+const GRAPHICS_QUALITY_SCRIPT := preload("res://scripts/graphics_quality.gd")
 const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_build_neon_advertising()
 	_build_landmarks()
 	_build_city_life()
+	_apply_graphics_quality()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
 	player.position = Vector3(0, 0.15, 24)
@@ -34,6 +36,11 @@ func _ready() -> void:
 	var hud := CanvasLayer.new()
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)
+
+func _apply_graphics_quality() -> void:
+	var requested_profile := str(ProjectSettings.get_setting("graphics/quality/profile", "AUTO"))
+	var active_profile: String = GRAPHICS_QUALITY_SCRIPT.apply(get_viewport(), _sun, requested_profile)
+	print("[Graphics] Active quality profile: ", active_profile)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -71,7 +78,7 @@ func _build_environment() -> void:
 	add_child(moonlight)
 
 func _build_map_ground() -> void:
-	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true)
+	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true, false, "concrete")
 	# A 500m x 500m district with a connected grid of pedestrian blocks.
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
 		var sidewalk_offset: float = float(road_offset) + ROAD_WIDTH * 0.5 + 7.0
@@ -167,7 +174,7 @@ func _add_zone_sign(pos: Vector3, zone_name: String, neon: Color) -> void:
 	_add_glow_box(pos + Vector3(0, -0.45, -0.08), Vector3(12.0, 0.08, 0.12), neon)
 
 func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> void:
-	_add_box(pos + Vector3(0, size.y * 0.5, 0), size, tint, true)
+	_add_box(pos + Vector3(0, size.y * 0.5, 0), size, tint, true, false, "concrete")
 	_add_glow_box(pos + Vector3(0, size.y + 0.16, 0), Vector3(size.x * 0.82, 0.22, size.z * 0.82), neon)
 	_add_glow_box(pos + Vector3(0, 0.35, size.z * 0.5 + 0.08), Vector3(size.x * 0.78, 0.12, 0.12), neon)
 	var rows := int(size.y / 3.2)
@@ -429,8 +436,28 @@ func _get_surface_material(color: Color, glowing: bool = false, surface_type: St
 		return _surface_material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.metallic = 0.52 if surface_type == "glass" else (0.18 if surface_type == "road" else 0.32)
-	material.roughness = 0.24 if surface_type == "glass" else (0.88 if surface_type == "road" else 0.62)
+	match surface_type:
+		"glass":
+			material.metallic = 0.08
+			material.roughness = 0.24
+		"road":
+			material.metallic = 0.02
+			material.roughness = 0.90
+		"concrete":
+			material.metallic = 0.02
+			material.roughness = 0.92
+		"metal":
+			material.metallic = 0.82
+			material.roughness = 0.30
+		"wood":
+			material.metallic = 0.0
+			material.roughness = 0.78
+		"vegetation":
+			material.metallic = 0.0
+			material.roughness = 0.95
+		_:
+			material.metallic = 0.16
+			material.roughness = 0.64
 	if surface_type == "glass":
 		material.emission_enabled = true
 		material.emission = color * 0.16
