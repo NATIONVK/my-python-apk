@@ -322,6 +322,7 @@ def voxel_weld_deformable_body():
         raise RuntimeError("Expected five connected body source meshes; found " + str(len(sources)))
 
     # Snapshot source positions and weights before voxel remeshing.
+    parts[:] = [obj for obj in parts if obj.name not in body_names]
     samples = []
     deform_names = set()
     for obj in sources:
@@ -378,10 +379,6 @@ def voxel_weld_deformable_body():
     body.parent = arm
     body_mod = body.modifiers.new("HP_Armature", "ARMATURE")
     body_mod.object = arm
-    for obj in sources[1:]:
-        if obj in parts:
-            parts.remove(obj)
-    parts[:] = [obj for obj in parts if obj not in sources]
     parts.append(body)
     return body
 
