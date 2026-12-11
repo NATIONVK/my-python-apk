@@ -8,6 +8,7 @@ var bone_ids: Dictionary = {}
 var attachments: Dictionary = {}
 var phase := 0.0
 var crouched_visual := false
+var landing_blend := 0.0
 
 func _ready() -> void:
 	_build_skeleton()
@@ -176,25 +177,37 @@ func _build_attached_meshes() -> void:
 func _set_rotation(bone_name: String, axis: Vector3, angle: float) -> void:
 	skeleton.set_bone_pose_rotation(int(bone_ids[bone_name]), Quaternion(axis, angle))
 
-func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta: float, vertical_speed: float = 0.0, grounded: bool = true, crouching: bool = false) -> void:
+func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta: float, vertical_speed: float = 0.0, grounded: bool = true, crouching: bool = false, move_input: Vector2 = Vector2.ZERO, landed: bool = false) -> void:
 	phase += delta * (10.5 if sprinting else 7.2)
 	var blend := clamp(speed_ratio, 0.0, 1.25) if moving else 0.0
-	var stride := sin(phase) * 0.58 * blend
 	var crouch_amount := 1.0 if crouching else 0.0
 	var air_amount := 1.0 if not grounded else 0.0
+	var backward_amount := 1.0 if move_input.y > 0.25 else 0.0
+	var lateral_amount := clampf(absf(move_input.x), 0.0, 1.0)
+	var lateral_sign := signf(move_input.x)
+	var stride := sin(phase) * 0.58 * blend * (1.0 - backward_amount * 1.65)
+	if landed:
+		landing_blend = 1.0
+	landing_blend = move_toward(landing_blend, 0.0, delta * 3.8)
+	var jump_pose := clampf(vertical_speed / 5.0, 0.0, 1.0)
+	var fall_pose := clampf(-vertical_speed / 8.0, 0.0, 1.0) * air_amount
+	var landing_pose := landing_blend
 
 	for side in ["L", "R"]:
 		var sign := -1.0 if side == "L" else 1.0
 		var leg_swing := stride * sign
-		_set_rotation("Thigh_" + side, Vector3.RIGHT, leg_swing - crouch_amount * 0.62)
-		_set_rotation("Calf_" + side, Vector3.RIGHT, maxf(0.0, -leg_swing) * 0.75 + crouch_amount * 1.05)
+		var side_step := cos(phase) * lateral_amount * lateral_sign * 0.20
+		_set_rotation("Thigh_" + side, Vector3.RIGHT, leg_swing - crouch_amount * 0.62 + backward_amount * 0.12)
+		_set_rotation("Thigh_" + side, Vector3.UP, side_step)
+		_set_rotation("Calf_" + side, Vector3.RIGHT, maxf(0.0, -leg_swing) * 0.75 + crouch_amount * 1.05 + landing_pose * 0.35)
 		_set_rotation("Foot_" + side, Vector3.RIGHT, -crouch_amount * 0.35 - air_amount * 0.12)
-		_set_rotation("UpperArm_" + side, Vector3.RIGHT, -stride * sign * 0.78 - crouch_amount * 0.18)
-		_set_rotation("LowerArm_" + side, Vector3.RIGHT, -0.12 - crouch_amount * 0.45)
+		_set_rotation("UpperArm_" + side, Vector3.RIGHT, -stride * sign * 0.78 - crouch_amount * 0.18 - jump_pose * 0.72 - fall_pose * 0.45)
+		_set_rotation("LowerArm_" + side, Vector3.RIGHT, -0.12 - crouch_amount * 0.45 - jump_pose * 0.35 - fall_pose * 0.18)
 		_set_rotation("Hand_" + side, Vector3.RIGHT, 0.05 * sin(phase + sign))
 
-	_set_rotation("Spine", Vector3.RIGHT, -0.10 * blend - crouch_amount * 0.12 + air_amount * 0.10)
-	_set_rotation("Chest", Vector3.RIGHT, 0.04 * sin(phase * 2.0) * blend)
-	_set_rotation("Head", Vector3.RIGHT, 0.018 * sin(phase * 0.5))
+	_set_rotation("Spine", Vector3.RIGHT, -0.10 * blend - crouch_amount * 0.12 + air_amount * 0.10 + landing_pose * 0.24 + backward_amount * 0.08)
+	_set_rotation("Spine", Vector3.UP, -move_input.x * 0.10)
+	_set_rotation("Chest", Vector3.RIGHT, 0.04 * sin(phase * 2.0) * blend + jump_pose * 0.12)
+	_set_rotation("Head", Vector3.RIGHT, 0.018 * sin(phase * 0.5) - fall_pose * 0.08)
 	_set_rotation("Neck", Vector3.RIGHT, 0.015 * sin(phase * 0.7))
 	position.y = -0.22 * crouch_amount + (0.018 * sin(phase * 2.0) * blend)
