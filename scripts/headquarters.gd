@@ -25,10 +25,12 @@ var _hq_lights: Array[Dictionary] = []
 var _emissive_materials: Array[Dictionary] = []
 var _facility_buttons: VBoxContainer
 var _world_entry_position := Vector3(0.0, 0.0, 18.0)
+var _elevator_doors: Array[Dictionary] = []
 
 func _ready() -> void:
 	_build_headquarters()
 	_build_world_elevator_marker()
+	_build_elevator_doors()
 	_build_interface()
 
 func register_player(value: CharacterBody3D) -> void:
@@ -41,6 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
+	_update_elevator_doors()
 	var best_id := ""
 	var best_distance := 3.2
 	for station in _stations:
@@ -113,6 +116,108 @@ func _build_world_elevator_marker() -> void:
 	_box(_world_entry_position + Vector3(0, 5.25, -2.5), Vector3(5.5, 0.12, 0.3), CYAN, false, true)
 	_add_title(_world_entry_position + Vector3(0, 4.3, -2.25), "HQ ELEVATOR  //  ENTER", CYAN)
 	_add_station("world_entry", "HEADQUARTERS ELEVATOR", "Enter the underground headquarters.", Vector3(0, 0.0, 22.0), CYAN)
+
+
+func _build_elevator_doors() -> void:
+	# Paired sliding doors at the underground exit and the city re-entry marker.
+	_create_sliding_door(Vector3(0.0, -13.65, 20.55), "HQ EXIT DOOR")
+	_create_sliding_door(Vector3(0.0, 2.55, 22.0), "SURFACE ENTRY DOOR")
+
+func _create_sliding_door(center: Vector3, door_name: String) -> void:
+	var door_root := Node3D.new()
+	door_root.name = door_name.replace(" ", "_")
+	door_root.position = center
+	add_child(door_root)
+
+	var left := _create_door_leaf("LeftLeaf")
+	left.position = Vector3(-1.18, 0.0, 0.0)
+	door_root.add_child(left)
+
+	var right := _create_door_leaf("RightLeaf")
+	right.position = Vector3(1.18, 0.0, 0.0)
+	door_root.add_child(right)
+
+	var header := MeshInstance3D.new()
+	var header_mesh := BoxMesh.new()
+	header_mesh.size = Vector3(5.2, 0.24, 0.55)
+	header.mesh = header_mesh
+	header.position = Vector3(0.0, 2.35, 0.0)
+	var header_material := _npc_material(CYAN, true)
+	header.material_override = header_material
+	door_root.add_child(header)
+
+	_elevator_doors.append({
+		"root": door_root,
+		"left": left,
+		"right": right,
+		"closed": true,
+		"tween": null,
+		"header_material": header_material
+	})
+
+func _create_door_leaf(leaf_name: String) -> AnimatableBody3D:
+	var leaf := AnimatableBody3D.new()
+	leaf.name = leaf_name
+	leaf.sync_to_physics = true
+
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2.36, 4.45, 0.28)
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.035, 0.075, 0.13)
+	material.metallic = 0.72
+	material.roughness = 0.28
+	material.emission_enabled = true
+	material.emission = CYAN
+	material.emission_energy_multiplier = 0.22
+	mesh_instance.material_override = material
+	leaf.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.36, 4.45, 0.28)
+	collision.shape = shape
+	leaf.add_child(collision)
+	return leaf
+
+func _update_elevator_doors() -> void:
+	var hq_distance := player.global_position.distance_to(Vector3(0.0, -17.8, 17.0))
+	var surface_distance := player.global_position.distance_to(Vector3(0.0, 0.0, 22.0))
+	_set_elevator_door_open(0, hq_distance < 5.2)
+	_set_elevator_door_open(1, surface_distance < 5.2)
+
+func _set_elevator_door_open(index: int, should_open: bool) -> void:
+	if index < 0 or index >= _elevator_doors.size():
+		return
+	var door: Dictionary = _elevator_doors[index]
+	if bool(door.closed) == should_open:
+		return
+
+	var active_tween: Tween = door.tween
+	if active_tween != null and active_tween.is_running():
+		active_tween.kill()
+
+	var left := door.left as AnimatableBody3D
+	var right := door.right as AnimatableBody3D
+	if not is_instance_valid(left) or not is_instance_valid(right):
+		return
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	var slide := 2.72 if should_open else 1.18
+	var left_target := -slide
+	var right_target := slide
+	tween.tween_property(left, "position:x", left_target, 0.42)
+	tween.tween_property(right, "position:x", right_target, 0.42)
+	var header_material := door.header_material as StandardMaterial3D
+	if is_instance_valid(header_material):
+		header_material.emission = Color(0.1, 1.0, 0.38) if should_open else CYAN
+	door.closed = not should_open
+	door.tween = tween
+	_elevator_doors[index] = door
 
 func _build_interface() -> void:
 	hud_layer = CanvasLayer.new()
