@@ -102,5 +102,9 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Stage E: Godot scene/controller integration and gameplay validation.
 - Stage F: Windows and Android device QA.
 
-## Current project status
-The repository currently contains a lightweight procedural visual prototype. It is useful for controller iteration only. It is not a photorealistic sculpted model, does not contain a complete Skeleton3D skinning rig, does not include the full animation library, and does not meet the LOD or texture deliverables. Each stage above must be completed and verified before the character is described as production-ready.
+## Current project status (updated 2026-12-11)
+The repository now contains a named Skeleton3D hierarchy with BoneAttachment3D rigid-segment visuals, finger bones, a tactical outfit blockout, procedural locomotion/crouch/air posing, and controller crouch integration. This is an intermediate rigged blockout, not a production skinned character.
+
+Still outstanding: high-resolution sculpt and retopology, deformation skinned body/clothing meshes, high-quality PBR maps, detailed facial rig/blendshapes, authored animation clips for every listed action, LOD0/1/2 meshes, final GLB/FBX exports, measured triangle/material/texture budgets, and real Android/Windows gameplay QA.
+
+The repository previously contained only a lightweight procedural visual prototype. It is useful for controller iteration only. It is not a photorealistic sculpted model, does not contain a complete Skeleton3D skinning rig, does not include the full animation library, and does not meet the LOD or texture deliverables. Each stage above must be completed and verified before the character is described as production-ready.
