@@ -304,9 +304,35 @@ if missing_clips:
 
 required_bones = {"Hips", "Spine", "Spine1", "Neck", "Head",
                   "LeftHand", "RightHand", "LeftFoot", "RightFoot"}
-missing_bones = required_bones - {bone.name for bone in arm_data.bones}
+bone_lookup = {bone.name: bone for bone in arm_data.bones}
+missing_bones = required_bones - set(bone_lookup)
 if missing_bones:
     raise RuntimeError("Missing required humanoid bones: " + ", ".join(sorted(missing_bones)))
+
+# Validate the core humanoid hierarchy, not just the presence of bone names.
+required_parents = {
+    "Spine": "Hips", "Spine1": "Spine", "Neck": "Spine1",
+    "Head": "Neck", "LeftHand": "LeftForeArm",
+    "RightHand": "RightForeArm", "LeftFoot": "LeftLeg",
+    "RightFoot": "RightLeg",
+}
+for child_name, parent_name in required_parents.items():
+    child = bone_lookup.get(child_name)
+    if child is None or child.parent is None or child.parent.name != parent_name:
+        actual = child.parent.name if child and child.parent else "None"
+        raise RuntimeError(
+            "Invalid humanoid hierarchy: " + child_name +
+            " must be parented to " + parent_name + " (found " + actual + ")"
+        )
+
+# Reject empty animation actions that would otherwise export as named but unusable clips.
+for act in actions:
+    curves = list(act.fcurves)
+    keyed_curves = [curve for curve in curves if len(curve.keyframe_points) > 0]
+    if not keyed_curves:
+        raise RuntimeError("Animation clip has no keyed channels: " + act.name)
+    if not any("pose.bones[" in curve.data_path for curve in keyed_curves):
+        raise RuntimeError("Animation clip has no bone pose keys: " + act.name)
 
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
