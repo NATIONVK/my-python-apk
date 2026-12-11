@@ -51,10 +51,10 @@ static func _add_city_facade_pass(world: Node3D) -> void:
 					var lateral := (float(column) - 1.0) * 4.0
 					var lit := ((building_index * 13 + floor_index * 7 + column * 3) % 9) < 3
 					var tint := WINDOW_WARM if lit else WINDOW_COOL
-					_add_window_instance(transforms, colors, Vector3(x + lateral, y, z + 8.10), tint)
-					_add_window_instance(transforms, colors, Vector3(x + lateral, y, z - 8.10), tint)
-					_add_window_instance(transforms, colors, Vector3(x + 8.10, y, z + lateral), tint)
-					_add_window_instance(transforms, colors, Vector3(x - 8.10, y, z + lateral), tint)
+					_add_window_instance(transforms, colors, Vector3(x + lateral, y, z + 8.18), tint)
+					_add_window_instance(transforms, colors, Vector3(x + lateral, y, z - 8.18), tint)
+					_add_window_instance(transforms, colors, Vector3(x + 8.18, y, z + lateral), tint, PI * 0.5)
+					_add_window_instance(transforms, colors, Vector3(x - 8.18, y, z + lateral), tint, PI * 0.5)
 	if transforms.is_empty():
 		return
 	window_batch.instance_count = transforms.size()
@@ -69,8 +69,8 @@ static func _add_city_facade_pass(world: Node3D) -> void:
 	windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(windows)
 
-static func _add_window_instance(transforms: Array[Transform3D], colors: Array[Color], position: Vector3, tint: Color) -> void:
-	transforms.append(Transform3D(Basis.IDENTITY, position))
+static func _add_window_instance(transforms: Array[Transform3D], colors: Array[Color], position: Vector3, tint: Color, rotation_y: float = 0.0) -> void:
+	transforms.append(Transform3D(Basis(Vector3.UP, rotation_y), position))
 	colors.append(tint)
 
 static func _add_rooftop_equipment(world: Node3D) -> void:
