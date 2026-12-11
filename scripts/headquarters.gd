@@ -21,6 +21,8 @@ var active_operation := "No operation selected"
 var lighting_mode := "NORMAL"
 var _stations: Array[Dictionary] = []
 var _npc_nodes: Dictionary = {}
+var _hq_lights: Array[Dictionary] = []
+var _emissive_materials: Array[Dictionary] = []
 var _facility_buttons: VBoxContainer
 var _world_entry_position := Vector3(0.0, 0.0, 18.0)
 
@@ -277,6 +279,9 @@ func _open_panel(station: Dictionary) -> void:
 			_add_panel_action("Operation: Blackout Protocol", "mission_blackout")
 			_add_panel_action("Operation: Ghost Signal", "mission_ghost")
 			_add_panel_action("Review campaign status", "campaign")
+			_add_panel_action("Emergency red lighting", "lighting_emergency")
+			_add_panel_action("Low-power lighting", "lighting_low")
+			_add_panel_action("Restore normal lighting", "lighting_normal")
 		"map":
 			_add_panel_action("Central Plaza", "map_center")
 			_add_panel_action("Hacker Base District", "map_base")
@@ -314,6 +319,15 @@ func _on_panel_action(action: String) -> void:
 			panel_body.text = "Operation prepared: Ghost Signal. Mission execution and objectives remain a future gameplay integration."
 		"campaign":
 			panel_body.text = "Campaign status: prototype hub. Active operation: " + active_operation
+		"lighting_emergency":
+			_apply_lighting_mode("EMERGENCY")
+			panel_body.text = "Emergency lighting enabled. Headquarters interior is now in red alert mode."
+		"lighting_low":
+			_apply_lighting_mode("LOW_POWER")
+			panel_body.text = "Low-power mode enabled. Interior lights and emissive strips are dimmed."
+		"lighting_normal":
+			_apply_lighting_mode("NORMAL")
+			panel_body.text = "Normal blue-cyan headquarters lighting restored."
 		"map_center":
 			_move_player(Vector3(0, 0.25, 24))
 		"map_base":
@@ -366,6 +380,40 @@ func _station_title(id: String) -> String:
 			return str(station.title)
 	return ""
 
+func _apply_lighting_mode(mode: String) -> void:
+	lighting_mode = mode
+	for entry in _hq_lights:
+		var light := entry.node as OmniLight3D
+		if not is_instance_valid(light):
+			continue
+		var base_color: Color = entry.color
+		var base_energy: float = entry.energy
+		match mode:
+			"EMERGENCY":
+				light.light_color = RED
+				light.light_energy = base_energy * 0.72
+			"LOW_POWER":
+				light.light_color = base_color
+				light.light_energy = base_energy * 0.22
+			_:
+				light.light_color = base_color
+				light.light_energy = base_energy
+	for entry in _emissive_materials:
+		var material := entry.material as StandardMaterial3D
+		if not is_instance_valid(material):
+			continue
+		var base_color: Color = entry.color
+		match mode:
+			"EMERGENCY":
+				material.emission = RED
+				material.emission_energy_multiplier = 0.85
+			"LOW_POWER":
+				material.emission = base_color
+				material.emission_energy_multiplier = 0.2
+			_:
+				material.emission = base_color
+				material.emission_energy_multiplier = 1.25
+
 func _add_title(pos: Vector3, value: String, color: Color) -> void:
 	var label := Label3D.new()
 	label.text = value
@@ -384,6 +432,7 @@ func _add_light(pos: Vector3, color: Color, energy: float, radius: float) -> voi
 	light.omni_range = radius
 	light.shadow_enabled = false
 	add_child(light)
+	_hq_lights.append({"node": light, "color": color, "energy": energy})
 
 func _box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: bool = false) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -398,6 +447,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: bool 
 		material.emission_enabled = true
 		material.emission = color
 		material.emission_energy_multiplier = 1.25
+		_emissive_materials.append({"material": material, "color": color})
 	mesh_instance.material_override = material
 	mesh_instance.position = pos
 	add_child(mesh_instance)
