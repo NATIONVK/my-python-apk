@@ -114,7 +114,7 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - A successful Blender build produced 141 modular mesh objects, a 47-bone humanoid rig including articulated finger chains, and 19 named animation actions.
 - The verified LOD build reported approximately 25,076 triangles for LOD0, 14,432 for LOD1 and 6,917 for LOD2. LOD0 is at the lower edge of the requested 25K–45K target.
 - Godot resource validation confirmed the LOD0 GLB imports as a PackedScene with 141 non-null MeshInstance3D resources and 19 AnimationPlayer clips.
-- Godot headless project import and main-scene smoke validation have passed after script fixes. The headless renderer is not a substitute for visual GPU or phone testing.
+- Godot headless project import, GLB resource validation and main-scene smoke validation have passed on the validated build. The headless renderer is not a substitute for visual GPU or phone testing.
 
 ### Still outstanding before production-ready acceptance
 - The current model is procedural primitive-derived geometry with strand-like hair details, not a sculpted photorealistic human face/body.
@@ -122,10 +122,10 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Current materials are procedural Principled materials; no authored 2K/4K PBR image maps, skin pore maps, detailed normal/roughness atlases or texture baking pipeline yet.
 - No facial blendshapes, eyelid/eye-direction rig or polished facial expressions.
 - Animation clips are procedural keyed poses, not motion-captured or animator-polished. Every action requires visual review and refinement.
-- LODs are separate GLB files, but automatic distance-based LOD switching is not yet implemented in the gameplay scene.
+- Runtime LOD switching is implemented: LOD0 is selected within 18 m of the active camera, LOD1 from 18–42 m and LOD2 beyond 42 m. Visual transition quality and real-device performance still need review.
 - Hand/foot IK, foot placement, stair traversal, slope edge cases and root-motion policy need further work.
 - First-person mode currently hides the full third-person character; a dedicated first-person arms/hand viewmodel is not yet supplied.
-- No Unreal Engine retargeting profile or FBX source export yet; Godot GLB is the current runtime path.
+- No Unreal Engine retargeting profile or FBX source export yet; the editable Blender `.blend` source and Godot GLB exports are the current asset pipeline.
 - No real Android device or Windows gameplay/performance QA has been performed.
 
 The target triangle budget is met at LOD0, but this alone does not imply AAA visual quality. Texture memory, material count, deformation, animation quality, frame time and device performance remain acceptance checks. A successful import/build is not equivalent to final character approval.
