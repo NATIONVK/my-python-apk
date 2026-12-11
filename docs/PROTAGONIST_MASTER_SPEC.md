@@ -122,7 +122,8 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Added upper/lower lip, chin and simple eyelid geometry to improve the face blockout. Lip color is now a separate muted material rather than the bright signal-red material.
 - These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow must complete successfully before the new GLBs can be considered generated.
 
-\n### Still outstanding before production-ready acceptance
+
+### Still outstanding before production-ready acceptance
 - The current model is procedural primitive-derived geometry with strand-like hair details, not a sculpted photorealistic human face/body.
 - Mesh parts use rigid one-bone weights. Continuous skin deformation and artist-refined skin weights are not complete.
 - Procedural Principled materials now include subtle shader-based skin microdetail and fabric-grain bump variation. This is a lightweight mobile-friendly enhancement, not authored skin pore maps or production PBR texture sets. No authored 2K/4K albedo, normal, roughness atlases or texture-baking pipeline yet.
@@ -135,3 +136,27 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - No real Android device or Windows gameplay/performance QA has been performed.
 
 The target triangle budget is met at LOD0, but this alone does not imply AAA visual quality. Texture memory, material count, deformation, animation quality, frame time and device performance remain acceptance checks. A successful import/build is not equivalent to final character approval.
+
+
+### Release acceptance matrix
+
+| Gate | Required evidence | Current state |
+|---|---|---|
+| Blender generation | Workflow completes and all four GLBs plus the editable source file exist | Pending latest workflow confirmation |
+| Godot import | GLBs import without errors; skeleton, mesh instances and animation clips are present | Passed on an earlier generated build; rerun after latest generator changes |
+| Visual identity | Front, side and back inspection at close, medium and far distances | Not verified |
+| Deformation | Walk, sprint, crouch, jump, landing, climb and sit show no visible mesh separation or severe intersections | Not verified; current rigid one-bone part weights are a known limitation |
+| Facial quality | Eye direction, blink, expressions and close-up face inspection | Not implemented |
+| First-person viewmodel | Both arms remain correctly framed without camera clipping during movement and interaction | Not verified on device |
+| Android performance | Sustained frame-time, memory, thermal and battery checks on the target phone | Not tested |
+| Windows gameplay | Input, camera, collision and animation checks in a desktop build | Not tested |
+
+#### Mandatory QA capture set
+1. Neutral front, side and rear screenshots with a neutral pose.
+2. Close-up face screenshots showing both eyes, eyelids, nose, lips and hairline.
+3. One screenshot or short capture for each imported animation clip.
+4. First-person screenshots at rest, while walking and while interacting.
+5. Godot import log and animation list from the exact generated GLB revision.
+6. Android device report with resolution, quality settings, average frame rate, 1% low frame rate, memory use and test duration.
+
+Do not mark a gate passed from source-code inspection alone. Attach evidence from the generated asset or target runtime. If a test cannot be performed, keep its state as Not verified rather than assuming success.
