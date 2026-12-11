@@ -106,7 +106,8 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 
 ### Implemented and generated
 - Godot player controller supports walk, sprint, jump, crouch, first/third-person camera switching, mouse/touch look, camera-relative directional input, floor snapping and slope-angle configuration.
-- The Godot character script loads the generated LOD0 GLB and chooses imported animation clips on non-headless game targets. A procedural fallback is retained for headless validation.
+- The Godot character script loads the generated GLB and chooses imported animation clips on non-headless game targets. A procedural fallback is retained for headless validation.
+- A dedicated first-person arms/hands GLB is generated from the same rig and animation set, attached to the first-person camera and hidden in third-person mode.
 - Directional state mapping selects idle, walk, run, sprint, crouch/sneak, backward, strafe, jump, fall and landing clips.
 - Blender source generator: `tools/generate_protagonist.py`.
 - Automated Blender workflow: `.github/workflows/protagonist-asset.yml`.
@@ -124,7 +125,7 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Animation clips are procedural keyed poses, not motion-captured or animator-polished. Every action requires visual review and refinement.
 - Runtime LOD switching is implemented: LOD0 is selected within 18 m of the active camera, LOD1 from 18–42 m and LOD2 beyond 42 m. Visual transition quality and real-device performance still need review.
 - Hand/foot IK, foot placement, stair traversal, slope edge cases and root-motion policy need further work.
-- First-person mode currently hides the full third-person character; a dedicated first-person arms/hand viewmodel is not yet supplied.
+- First-person arms are now supplied as a separate viewmodel. Their screen placement, clipping, weapon/interaction poses and visual polish still need device QA.
 - No Unreal Engine retargeting profile or FBX source export yet; the editable Blender `.blend` source and Godot GLB exports are the current asset pipeline.
 - No real Android device or Windows gameplay/performance QA has been performed.
 
