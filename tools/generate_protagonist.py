@@ -141,6 +141,38 @@ def bind(o, bone):
 
 def add(o,b): bind(o,b); return o
 
+def validate_mesh_bindings(mesh_objects):
+    known_bones = {bone.name for bone in arm_data.bones}
+    for obj in mesh_objects:
+        if obj.type != 'MESH' or len(obj.data.vertices) == 0:
+            raise RuntimeError("Invalid or empty protagonist mesh: " + obj.name)
+        armature_modifiers = [
+            mod for mod in obj.modifiers
+            if mod.type == 'ARMATURE' and mod.object == arm
+        ]
+        if not armature_modifiers:
+            raise RuntimeError("Mesh has no protagonist armature modifier: " + obj.name)
+        group_names = {group.name for group in obj.vertex_groups}
+        if not group_names or not group_names.issubset(known_bones):
+            invalid = sorted(group_names - known_bones)
+            raise RuntimeError(
+                "Mesh has missing/unknown bone groups: " + obj.name +
+                (" (" + ", ".join(invalid) + ")" if invalid else "")
+            )
+        for vertex in obj.data.vertices:
+            if not vertex.groups:
+                raise RuntimeError(
+                    "Unweighted vertex in protagonist mesh: " +
+                    obj.name + " vertex " + str(vertex.index)
+                )
+            total_weight = sum(entry.weight for entry in vertex.groups)
+            if abs(total_weight - 1.0) > 0.001:
+                raise RuntimeError(
+                    "Vertex weights must sum to 1.0: " + obj.name +
+                    " vertex " + str(vertex.index) +
+                    " has " + str(round(total_weight, 5))
+                )
+
 # Core body and clothing layers
 add(uv("Head_Face",(0,0,1.68),(.115,.105,.145),skin,32,24),"Head")
 add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
@@ -334,6 +366,10 @@ for act in actions:
     if not any("pose.bones[" in curve.data_path for curve in keyed_curves):
         raise RuntimeError("Animation clip has no bone pose keys: " + act.name)
 
+
+# Verify all source components are validly attached before any GLB export.
+validate_mesh_bindings(parts)
+print("Validated skinned mesh components:", len(parts))
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
 scene.frame_start=1; scene.frame_end=32
