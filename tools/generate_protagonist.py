@@ -1,6 +1,7 @@
 import bpy
 import math
 from mathutils import Vector
+from mathutils.kdtree import KDTree
 from pathlib import Path
 
 # Procedural source asset builder for HACKER PROTOCOL: CYBER WORLD.
@@ -305,6 +306,86 @@ def validate_mesh_bindings(mesh_objects):
 
 # Core body and clothing layers
 build_anatomy_base()
+
+def voxel_weld_deformable_body():
+    """
+    Fuse torso, both arms and both legs into one watertight voxel-remeshed
+    skin surface, then transfer normalized deform weights from the source
+    surfaces using four-neighbour inverse-distance interpolation.
+    """
+    body_names = {
+        "HP_Connected_Torso_Base", "HP_Left_Arm_Skin", "HP_Right_Arm_Skin",
+        "HP_Left_Leg_Skin", "HP_Right_Leg_Skin"
+    }
+    sources = [obj for obj in parts if obj.name in body_names]
+    if len(sources) != 5:
+        raise RuntimeError("Expected five connected body source meshes; found " + str(len(sources)))
+
+    # Snapshot source positions and weights before voxel remeshing.
+    samples = []
+    deform_names = set()
+    for obj in sources:
+        group_by_index = {g.index: g.name for g in obj.vertex_groups}
+        for vertex in obj.data.vertices:
+            weights = {}
+            for assignment in vertex.groups:
+                bone_name = group_by_index.get(assignment.group)
+                if bone_name and assignment.weight > 0.0001:
+                    weights[bone_name] = weights.get(bone_name, 0.0) + assignment.weight
+                    deform_names.add(bone_name)
+            if weights:
+                samples.append((obj.matrix_world @ vertex.co, weights))
+    if not samples:
+        raise RuntimeError("Cannot voxel-weld body: no source skin weights")
+
+    # Join the overlapping torso/limb shells, then voxel-remesh their union.
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in sources:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = sources[0]
+    if len(sources) > 1:
+        bpy.ops.object.join()
+    body = sources[0]
+    body.name = "HP_Welded_Deformable_Body"
+    body.data.remesh_voxel_size = 0.012
+    body.data.remesh_voxel_adaptivity = 0.0
+    bpy.ops.object.voxel_remesh()
+
+    # Voxel remeshing changes vertex positions/topology. Rebuild the vertex
+    # groups from nearby original weighted samples instead of keeping stale data.
+    tree = KDTree(len(samples))
+    for index, (position, weights) in enumerate(samples):
+        tree.insert(position, index)
+    tree.balance()
+    groups = {name: body.vertex_groups.new(name=name) for name in sorted(deform_names)}
+    for vertex in body.data.vertices:
+        world_position = body.matrix_world @ vertex.co
+        nearest = tree.find_n(world_position, 4)
+        blended = {}
+        weight_sum = 0.0
+        for _co, sample_index, distance in nearest:
+            influence = 1.0 / max(distance, 0.002) ** 2
+            for bone_name, value in samples[sample_index][1].items():
+                blended[bone_name] = blended.get(bone_name, 0.0) + value * influence
+            weight_sum += influence
+        if weight_sum <= 0.0 or not blended:
+            raise RuntimeError("Weight transfer failed on welded body vertex " + str(vertex.index))
+        total = sum(blended.values())
+        for bone_name, value in blended.items():
+            if value / total > 0.0001:
+                groups[bone_name].add([vertex.index], value / total, 'REPLACE')
+
+    body.parent = arm
+    body_mod = body.modifiers.new("HP_Armature", "ARMATURE")
+    body_mod.object = arm
+    for obj in sources[1:]:
+        if obj in parts:
+            parts.remove(obj)
+    parts[:] = [obj for obj in parts if obj not in sources]
+    parts.append(body)
+    return body
+
+welded_body = voxel_weld_deformable_body()
 # Replaced by the higher-density tapered face shell built in build_anatomy_base().
 add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
 add(uv("Hair_Front",(0,-.092,1.735),(.105,.035,.055),hair,20,12),"Head")
@@ -498,8 +579,63 @@ for act in actions:
         raise RuntimeError("Animation clip has no bone pose keys: " + act.name)
 
 
+def validate_weight_paint_data(mesh_objects):
+    """Blender-side weight-paint data audit for deformation-critical regions."""
+    required_region_bones = {
+        "shoulder": {"LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "Spine1"},
+        "elbow": {"LeftArm", "RightArm", "LeftForeArm", "RightForeArm"},
+        "hip": {"Hips", "LeftUpLeg", "RightUpLeg"},
+        "knee": {"LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"},
+        "fingers": {
+            "LeftThumb1", "LeftIndex1", "LeftMiddle1", "LeftRing1", "LeftPinky1",
+            "RightThumb1", "RightIndex1", "RightMiddle1", "RightRing1", "RightPinky1"
+        },
+    }
+    body = next((obj for obj in mesh_objects if obj.name == "HP_Welded_Deformable_Body"), None)
+    if body is None:
+        raise RuntimeError("Welded body mesh is missing")
+    available = {group.name for group in body.vertex_groups}
+    for region, expected in required_region_bones.items():
+        if not expected.issubset(available):
+            raise RuntimeError("Weight-paint groups missing for " + region + ": " +
+                               ", ".join(sorted(expected - available)))
+
+    # Audit normalized weights and ensure the welded mesh has connected topology.
+    if not body.data.vertices or not body.data.polygons:
+        raise RuntimeError("Welded body mesh is empty")
+    for vertex in body.data.vertices:
+        if not vertex.groups:
+            raise RuntimeError("Unweighted welded-body vertex: " + str(vertex.index))
+        total = sum(item.weight for item in vertex.groups)
+        if abs(total - 1.0) > 0.001:
+            raise RuntimeError("Non-normalized weight-paint data at body vertex " + str(vertex.index))
+    # Count connected components using mesh edge adjacency.
+    adjacency = [[] for _ in body.data.vertices]
+    for edge in body.data.edges:
+        a, b = edge.vertices
+        adjacency[a].append(b)
+        adjacency[b].append(a)
+    visited = set()
+    components = 0
+    for start in range(len(adjacency)):
+        if start in visited:
+            continue
+        components += 1
+        stack = [start]
+        visited.add(start)
+        while stack:
+            current = stack.pop()
+            for neighbour in adjacency[current]:
+                if neighbour not in visited:
+                    visited.add(neighbour)
+                    stack.append(neighbour)
+    if components != 1:
+        raise RuntimeError("Welded body must be one connected component; found " + str(components))
+    print("Weight-paint audit: welded body, normalized weights, connected components:", components)
+
 # Verify all source components are validly attached before any GLB export.
 validate_mesh_bindings(parts)
+validate_weight_paint_data(parts)
 print("Validated skinned mesh components:", len(parts))
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
