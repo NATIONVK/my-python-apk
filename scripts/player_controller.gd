@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var jump_velocity: float = 5.0
 @export var mouse_sensitivity: float = 0.0025
 @export var touch_sensitivity: float = 0.004
+@export var camera_joystick_sensitivity: float = 2.4
 @export var standing_capsule_height: float = 1.8
 @export var crouched_capsule_height: float = 1.15
 
@@ -18,6 +19,7 @@ var first_person := false
 var is_crouching := false
 var was_grounded := true
 var first_person_arms: Node3D
+var _camera_stick := Vector2.ZERO
 
 func _ready() -> void:
 	camera_pivot = $CameraPivot
@@ -55,6 +57,13 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	rotate_y(-relative.x * sensitivity)
 	camera_pivot.rotate_x(-relative.y * sensitivity)
 	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(65))
+
+func set_camera_stick(value: Vector2) -> void:
+	_camera_stick = value.clamp(Vector2(-1.0, -1.0), Vector2(1.0, 1.0))
+
+func _process(delta: float) -> void:
+	if _camera_stick.length_squared() > 0.0025:
+		_rotate_view(_camera_stick, camera_joystick_sensitivity * delta)
 
 func _physics_process(delta: float) -> void:
 	var grounded_before := is_on_floor()
