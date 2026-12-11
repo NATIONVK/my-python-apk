@@ -2,21 +2,29 @@ extends CharacterBody3D
 
 @export var walk_speed: float = 5.5
 @export var sprint_speed: float = 8.5
+@export var crouch_speed: float = 2.4
 @export var jump_velocity: float = 5.0
 @export var mouse_sensitivity: float = 0.0025
 @export var touch_sensitivity: float = 0.004
+@export var standing_capsule_height: float = 1.8
+@export var crouched_capsule_height: float = 1.15
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var camera: Camera3D
 var character_visual: Node3D
+var collision_shape: CollisionShape3D
 var first_person := false
-var vertical_velocity_before_move := 0.0
+var is_crouching := false
+var was_grounded := true
 
 func _ready() -> void:
 	camera_pivot = $CameraPivot
 	camera = $CameraPivot/Camera3D
 	character_visual = $CharacterVisual
+	collision_shape = $CollisionShape3D
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(48.0)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -41,27 +49,38 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(65))
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	var grounded_before := is_on_floor()
+	is_crouching = Input.is_action_pressed("crouch")
+	var capsule := collision_shape.shape as CapsuleShape3D
+	var target_height := crouched_capsule_height if is_crouching else standing_capsule_height
+	capsule.height = move_toward(capsule.height, target_height, 4.5 * delta)
+	collision_shape.position.y = capsule.height * 0.5
+	camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.05 if is_crouching else (1.62 if first_person else 1.55), 8.0 * delta)
+
+	if not grounded_before:
 		velocity.y -= gravity * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if Input.is_action_just_pressed("jump") and grounded_before and not is_crouching:
 		velocity.y = jump_velocity
 
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var sprinting := Input.is_action_pressed("sprint")
-	var speed := sprint_speed if sprinting else walk_speed
-
+	var camera_forward := -global_transform.basis.z
+	var camera_right := global_transform.basis.x
+	var direction := (camera_right * input_vector.x + camera_forward * -input_vector.y).normalized()
+	var sprinting := Input.is_action_pressed("sprint") and not is_crouching
+	var speed := crouch_speed if is_crouching else (sprint_speed if sprinting else walk_speed)
 	if direction.length_squared() > 0.001:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+		velocity.x = move_toward(velocity.x, direction.x * speed, 22.0 * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, 22.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 7.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 7.0 * delta)
 
 	move_and_slide()
+	var grounded_after := is_on_floor()
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
 	if character_visual.has_method("animate_locomotion"):
-		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta)
+		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta, velocity.y, grounded_after, is_crouching)
+	was_grounded = grounded_after
 
 func toggle_camera() -> void:
 	first_person = not first_person
