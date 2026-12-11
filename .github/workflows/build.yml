@@ -21,5 +21,12 @@ jobs:
           chmod +x Godot_v4.3-stable_linux.x86_64
       - name: Import project and validate scripts
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Validate protagonist GLB import
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --script tools/validate_protagonist.gd
       - name: Launch main scene headlessly
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
+        run: |
+          set -o pipefail
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee game-smoke.log
+          if grep -E "SCRIPT ERROR|Failed to load script|ERROR:" game-smoke.log; then
+            exit 1
+          fi
