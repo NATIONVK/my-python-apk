@@ -265,8 +265,15 @@ for label,ratio in [("LOD1",.58),("LOD2",.28)]:
         dup.parent=arm
         dec=dup.modifiers.new("HP_"+label+"_Decimate","DECIMATE")
         dec.ratio=ratio
+        bpy.context.view_layer.objects.active=dup
+        dup.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=dec.name)
         reduced.append(dup)
     export_selected(OUT/("HP_Protagonist_"+label+".glb"), [arm]+reduced)
+    tri_count=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons) for obj in reduced)
+    print(label,"triangles:",tri_count)
     for dup in reduced: bpy.data.objects.remove(dup, do_unlink=True)
+lod0_triangles=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons) for obj in parts)
 print("Generated LOD0/LOD1/LOD2 GLB exports in", OUT)
+print("LOD0 triangles:",lod0_triangles)
 print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
