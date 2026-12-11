@@ -287,6 +287,51 @@ def build_anatomy_base():
                 blink_l.data[vertex.index].co.z -= 0.008
             else:
                 blink_r.data[vertex.index].co.z -= 0.008
+
+    # Quad-dominant concentric facial edge-loop patches for eyelid and mouth regions.
+    # These are explicit deformation loops layered onto the head shell, not a full
+    # production facial retopology of the entire skull.
+    facial_vertices=[]
+    facial_faces=[]
+    facial_regions=[]
+    def add_quad_loop_patch(cx, cz, rx, rz, region, rings=4, segments=16):
+        base=len(facial_vertices)
+        for ring in range(rings):
+            scale=1.0 + ring*0.22
+            for step in range(segments):
+                angle=(2.0*math.pi*step)/segments
+                x=cx + math.cos(angle)*rx*scale
+                z=cz + math.sin(angle)*rz*scale
+                y=-0.102 - 0.002*math.cos(angle)
+                facial_vertices.append((x,y,z))
+                facial_regions.append((region,ring,step))
+        for ring in range(rings-1):
+            for step in range(segments):
+                a=base+ring*segments+step
+                b=base+ring*segments+(step+1)%segments
+                c=base+(ring+1)*segments+(step+1)%segments
+                d=base+(ring+1)*segments+step
+                facial_faces.append((a,b,c,d))
+    add_quad_loop_patch(-.044,1.70,.018,.010,"eye_l")
+    add_quad_loop_patch(.044,1.70,.018,.010,"eye_r")
+    add_quad_loop_patch(0,1.635,.027,.008,"mouth")
+    facial_weights=[{"Head":1.0} for _ in facial_vertices]
+    facial=weighted_mesh("HP_Facial_Quad_Loop_Patches",facial_vertices,facial_faces,facial_weights,skin)
+    facial.shape_key_add(name="Basis")
+    blink_left=facial.shape_key_add(name="HP_Face_Blink_L")
+    blink_right=facial.shape_key_add(name="HP_Face_Blink_R")
+    mouth_open=facial.shape_key_add(name="HP_Face_Mouth_Open")
+    for index,(region,ring,step) in enumerate(facial_regions):
+        if region=="eye_l":
+            blink_left.data[index].co.z -= 0.004*(1.0 if ring < 2 else 0.55)
+        elif region=="eye_r":
+            blink_right.data[index].co.z -= 0.004*(1.0 if ring < 2 else 0.55)
+        elif region=="mouth":
+            mouth_open.data[index].co.z -= 0.006*(1.0 if ring < 2 else 0.35)
+            mouth_open.data[index].co.y -= 0.003
+    for polygon in facial.data.polygons:
+        polygon.use_smooth=True
+
     bind(head,"Head")
     for poly in head.data.polygons: poly.use_smooth=True
 
@@ -697,7 +742,7 @@ def export_selected(path, selected):
     bpy.context.view_layer.objects.active=arm
     bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB',
         use_selection=True, export_apply=False, export_animations=True,
-        export_skins=True, export_morph=False, export_yup=True,
+        export_skins=True, export_morph=True, export_yup=True,
         export_materials='EXPORT', export_image_format='AUTO',
         export_nla_strips=True, export_force_sampling=True)
 
