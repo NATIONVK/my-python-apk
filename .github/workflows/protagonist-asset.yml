@@ -32,17 +32,20 @@ jobs:
           test -s build/protagonist/HP_Protagonist_LOD0.glb
           test -s build/protagonist/HP_Protagonist_LOD1.glb
           test -s build/protagonist/HP_Protagonist_LOD2.glb
-          ls -lh build/protagonist/*.glb
+          test -s build/protagonist/HP_Protagonist_Source.blend
+          ls -lh build/protagonist/*.glb build/protagonist/*.blend
       - name: Commit generated GLB assets to repository
         run: |
-          mkdir -p /tmp/hp-generated assets/characters/protagonist/generated
+          mkdir -p /tmp/hp-generated /tmp/hp-source assets/characters/protagonist/generated assets/characters/protagonist/source
           cp build/protagonist/*.glb /tmp/hp-generated/
+          cp build/protagonist/HP_Protagonist_Source.blend /tmp/hp-source/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin "$GITHUB_REF_NAME"
           git reset --hard "origin/$GITHUB_REF_NAME"
           cp /tmp/hp-generated/*.glb assets/characters/protagonist/generated/
-          git add assets/characters/protagonist/generated/*.glb
+          cp /tmp/hp-source/HP_Protagonist_Source.blend assets/characters/protagonist/source/
+          git add assets/characters/protagonist/generated/*.glb assets/characters/protagonist/source/*.blend
           if ! git diff --cached --quiet; then
             git commit -m "assets: generate protagonist GLB LOD package"
             git push origin "HEAD:$GITHUB_REF_NAME"
@@ -51,6 +54,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Hacker-Protocol-Protagonist-GLB
-          path: build/protagonist/*.glb
+          path: |
+            build/protagonist/*.glb
+            build/protagonist/*.blend
           if-no-files-found: error
           retention-days: 14
