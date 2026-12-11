@@ -34,10 +34,10 @@ func _ready() -> void:
 	if mobile_controls:
 		_add_virtual_joystick(root, false)
 		_add_virtual_joystick(root, true)
-	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump", mobile_controls)
-	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint", mobile_controls)
-	_add_action_button(root, "CROUCH", Vector2(-210, -280), "crouch", mobile_controls)
-	_add_action_button(root, "USE", Vector2(-210, -368), "interact", mobile_controls)
+	_add_action_button(root, "JUMP", Vector2(-94, 88), "jump", mobile_controls, Control.PRESET_TOP_RIGHT)
+	_add_action_button(root, "RUN", Vector2(-94, 174), "sprint", mobile_controls, Control.PRESET_TOP_RIGHT)
+	_add_action_button(root, "CROUCH", Vector2(-94, 260), "crouch", mobile_controls, Control.PRESET_TOP_RIGHT)
+	_add_action_button(root, "USE", Vector2(-94, 346), "interact", mobile_controls, Control.PRESET_TOP_RIGHT)
 
 	var camera_button := Button.new()
 	camera_button.text = "CAM"
@@ -49,14 +49,17 @@ func _ready() -> void:
 	root.add_child(camera_button)
 
 func _add_virtual_joystick(parent: Control, camera_mode: bool) -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var joystick_size := clampf(minf(viewport_size.x, viewport_size.y) * 0.22, 120.0, 168.0)
 	var joystick := Control.new()
 	joystick.name = "CameraJoystick" if camera_mode else "MovementJoystick"
 	joystick.set_script(VIRTUAL_JOYSTICK_SCRIPT)
 	joystick.set("camera_mode", camera_mode)
-	joystick.custom_minimum_size = Vector2(148, 148)
-	joystick.size = Vector2(148, 148)
+	joystick.set("joystick_size", joystick_size)
+	joystick.custom_minimum_size = Vector2(joystick_size, joystick_size)
+	joystick.size = Vector2(joystick_size, joystick_size)
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if camera_mode else Control.PRESET_BOTTOM_LEFT)
-	joystick.position = Vector2(-170, -170) if camera_mode else Vector2(22, -170)
+	joystick.position = Vector2(-joystick_size - 22.0, -joystick_size - 24.0) if camera_mode else Vector2(22.0, -joystick_size - 24.0)
 	if camera_mode:
 		joystick.connect("value_changed", _on_camera_joystick_changed)
 	else:
@@ -80,11 +83,12 @@ func _set_action_strength(action: String, strength: float) -> void:
 	else:
 		Input.action_release(action)
 
-func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String, visible_on_mobile: bool) -> void:
+func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String, visible_on_mobile: bool, anchor: int = Control.PRESET_BOTTOM_RIGHT) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.size = Vector2(76, 76)
-	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if offset.x >= 0 else Control.PRESET_BOTTOM_RIGHT)
+	button.size = Vector2(72, 72)
+	button.custom_minimum_size = Vector2(72, 72)
+	button.set_anchors_preset(anchor)
 	button.position = offset
 	button.visible = visible_on_mobile
 	button.button_down.connect(_press_action.bind(action))
