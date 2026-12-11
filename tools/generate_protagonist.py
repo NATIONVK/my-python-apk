@@ -83,6 +83,17 @@ bones = [
  ("RightLeg","RightUpLeg",(.14,0,.53),(.14,0,.13)),
  ("RightFoot","RightLeg",(.14,0,.13),(.14,-.15,.07)),
 ]
+finger_defs=[("Thumb",.060,2),("Index",.045,3),("Middle",.015,3),("Ring",-.015,3),("Pinky",-.045,3)]
+for side,sign in [("Left",-1),("Right",1)]:
+    for finger,xoff,count in finger_defs:
+        parent=side+"Hand"
+        x=.31*sign + sign*xoff
+        for seg in range(1,count+1):
+            z0=.82-(seg-1)*.022
+            z1=.82-seg*.022
+            name=side+finger+str(seg)
+            bones.append((name,parent,(x,-.015,z0),(x,-.025,z1)))
+            parent=name
 arm_data=bpy.data.armatures.new("HP_Humanoid_Armature")
 arm=bpy.data.objects.new("HP_Protagonist_Rig",arm_data)
 bpy.context.collection.objects.link(arm)
@@ -140,10 +151,17 @@ for s,side,sh,el,wr,hand in [
     add(capsule("Jacket_Sleeve_"+side,sh,el,.088,jacket),"LeftArm" if s<0 else "RightArm")
     add(capsule("Forearm_Sleeve_"+side,el,wr,.074,jacket),"LeftForeArm" if s<0 else "RightForeArm")
     add(uv("Glove_Palm_"+side,hand,(.065,.05,.075),rubber,16,10),"LeftHand" if s<0 else "RightHand")
-    for i in range(4):
+    finger_names=["Index","Middle","Ring","Pinky"]
+    for i,finger in enumerate(finger_names):
         x=hand[0]+s*(.045-i*.027)
-        add(capsule("Glove_Finger_"+side+str(i),(x,-.015,.80),(x,-.025,.755),.012,rubber),"LeftHand" if s<0 else "RightHand")
-    add(capsule("Glove_Thumb_"+side,(hand[0]+s*.06,-.02,.83),(hand[0]+s*.085,-.035,.79),.014,rubber),"LeftHand" if s<0 else "RightHand")
+        parent=("Left" if s<0 else "Right")+finger
+        for seg in range(1,4):
+            z_top=.80-(seg-1)*.015
+            z_bottom=.785-(seg-1)*.015
+            add(capsule("Glove_"+finger+"_"+side+str(seg),(x,-.015,z_top),(x,-.025,z_bottom),.012,rubber),parent+str(seg))
+    thumb_parent=("Left" if s<0 else "Right")+"Thumb"
+    add(capsule("Glove_Thumb_"+side,(hand[0]+s*.06,-.02,.83),(hand[0]+s*.075,-.03,.805),.014,rubber),thumb_parent+"1")
+    add(capsule("Glove_Thumb_Tip_"+side,(hand[0]+s*.075,-.03,.805),(hand[0]+s*.085,-.035,.785),.012,rubber),thumb_parent+"2")
     add(cube("Wrist_Device_"+side,(wr[0],-.085,.91),(.07,.035,.08),metal,.01),"LeftForeArm" if s<0 else "RightForeArm")
     add(cube("Sleeve_Patch_"+side,(sh[0]+s*.05,-.09,1.30),(.075,.02,.055),red,.008),"LeftArm" if s<0 else "RightArm")
 
