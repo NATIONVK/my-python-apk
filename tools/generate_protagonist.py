@@ -36,6 +36,28 @@ white = mat("M_Eye_White", (.78, .82, .84), .25)
 iris = mat("M_Iris", (.08, .25, .31), .22)
 sole = mat("M_Sole", (.018, .021, .026), .86)
 
+# Procedural micro-surface detail: subtle skin pore breakup and fabric grain.
+# Kept shader-only to avoid large image textures on the Android target.
+def add_micro_detail(material, scale, strength, distance):
+    nodes=material.node_tree.nodes
+    links=material.node_tree.links
+    bs=nodes.get("Principled BSDF")
+    tex=nodes.new("ShaderNodeTexNoise")
+    tex.name="HP_MicroDetail_Noise"
+    tex.inputs["Scale"].default_value=scale
+    tex.inputs["Detail"].default_value=3.0
+    tex.inputs["Roughness"].default_value=0.72
+    bump=nodes.new("ShaderNodeBump")
+    bump.name="HP_MicroDetail_Bump"
+    bump.inputs["Strength"].default_value=strength
+    bump.inputs["Distance"].default_value=distance
+    links.new(tex.outputs["Fac"],bump.inputs["Height"])
+    links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+
+add_micro_detail(skin,185.0,0.12,0.008)
+add_micro_detail(jacket,72.0,0.08,0.012)
+add_micro_detail(fabric,95.0,0.07,0.010)
+
 def uv(name, loc, scale, material, seg=24, rings=16):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
     o=bpy.context.object; o.name=name; o.scale=scale; bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
@@ -156,6 +178,9 @@ for s,side in [(-1,"L"),(1,"R")]:
     add(uv("Iris_"+side,(s*.044,-.109,1.70),(.009,.006,.009),iris,12,8),"Head")
     add(cube("Brow_"+side,(s*.044,-.103,1.724),(.045,.014,.009),hair,.006),"Head")
 add(uv("Nose",(0,-.112,1.67),(.022,.035,.038),skin,16,10),"Head")
+add(uv("Upper_Lip",(0,-.107,1.635),(.038,.012,.010),red,20,10),"Head")
+add(uv("Lower_Lip",(0,-.106,1.621),(.032,.011,.010),skin,20,10),"Head")
+add(uv("Chin",(0,-.084,1.608),(.052,.025,.025),skin,20,12),"Head")
 add(cube("Earpiece",( -.145,.0,1.67),(.035,.045,.045),metal,.01),"Head")
 add(capsule("Neck_Mesh",(0,0,1.48),(0,0,1.61),.065,skin),"Neck")
 add(uv("Inner_TShirt",(0,.005,1.31),(.205,.12,.22),shirt,24,16),"Spine")
