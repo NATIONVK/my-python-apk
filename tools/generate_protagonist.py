@@ -92,6 +92,11 @@ bones = [
  ("Spine1","Spine",(0,0,1.25),(0,0,1.47)),
  ("Neck","Spine1",(0,0,1.47),(0,0,1.60)),
  ("Head","Neck",(0,0,1.60),(0,0,1.78)),
+ ("Jaw","Head",(0,-.005,1.635),(0,-.045,1.605)),
+ ("Eye_L","Head",(-.044,-.055,1.70),(-.044,-.085,1.70)),
+ ("Eye_R","Head",(.044,-.055,1.70),(.044,-.085,1.70)),
+ ("Eyelid_L","Head",(-.044,-.060,1.715),(-.044,-.090,1.715)),
+ ("Eyelid_R","Head",(.044,-.060,1.715),(.044,-.090,1.715)),
  ("LeftShoulder","Spine1",(-.18,0,1.43),(-.29,0,1.42)),
  ("LeftArm","LeftShoulder",(-.29,0,1.42),(-.31,0,1.13)),
  ("LeftForeArm","LeftArm",(-.31,0,1.13),(-.31,0,.91)),
@@ -260,7 +265,7 @@ def build_anatomy_base():
                 build_weighted_tube("HP_"+side+"_"+finger+"_Skin",points,
                   [.010]+[.009]*(len(points)-1),names,skin,sides=8)
     # Smooth quad-dominant head shell with denser facial rings; facial features remain separate details.
-    head=uv("HP_Realistic_Face_Topology",(0,0,1.68),(.112,.102,.142),skin,48,32)
+    head=uv("HP_Realistic_Face_Topology",(0,0,1.68),(.112,.102,.142),skin,64,48)
     # Taper lower jaw toward the chin and subtly broaden the upper cheek/temple region.
     for vertex in head.data.vertices:
         z=vertex.co.z
@@ -268,6 +273,20 @@ def build_anatomy_base():
         vertex.co.x*=taper
         if vertex.co.y < 0:
             vertex.co.y*=1.035
+    head.shape_key_add(name="Basis")
+    jaw_key=head.shape_key_add(name="HP_Face_Jaw_Open")
+    blink_l=head.shape_key_add(name="HP_Face_Blink_L")
+    blink_r=head.shape_key_add(name="HP_Face_Blink_R")
+    for vertex in head.data.vertices:
+        co=vertex.co
+        if co.z < -0.035 and co.y < 0:
+            jaw_key.data[vertex.index].co.z -= 0.012
+            jaw_key.data[vertex.index].co.y -= 0.006
+        if co.y < -0.065 and 0.005 < abs(co.x) < 0.075 and 0.015 < co.z < 0.055:
+            if co.x < 0:
+                blink_l.data[vertex.index].co.z -= 0.008
+            else:
+                blink_r.data[vertex.index].co.z -= 0.008
     bind(head,"Head")
     for poly in head.data.polygons: poly.use_smooth=True
 
@@ -545,7 +564,7 @@ missing_clips = required_clips - generated_clips
 if missing_clips:
     raise RuntimeError("Missing required protagonist animation clips: " + ", ".join(sorted(missing_clips)))
 
-required_bones = {"Hips", "Spine", "Spine1", "Neck", "Head",
+required_bones = {"Hips", "Spine", "Spine1", "Neck", "Head", "Jaw", "Eye_L", "Eye_R", "Eyelid_L", "Eyelid_R",
                   "LeftHand", "RightHand", "LeftFoot", "RightFoot"}
 bone_lookup = {bone.name: bone for bone in arm_data.bones}
 missing_bones = required_bones - set(bone_lookup)
@@ -632,9 +651,35 @@ def validate_weight_paint_data(mesh_objects):
         raise RuntimeError("Welded body must be one connected component; found " + str(components))
     print("Weight-paint audit: welded body, normalized weights, connected components:", components)
 
+def validate_pose_deformation(mesh_objects):
+    body = next((obj for obj in mesh_objects if obj.name == "HP_Welded_Deformable_Body"), None)
+    if body is None:
+        raise RuntimeError("Missing welded body for pose QA")
+    bpy.context.view_layer.update()
+    ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    base = ev.to_mesh()
+    neutral = [body.matrix_world @ v.co.copy() for v in base.vertices]
+    ev.to_mesh_clear()
+    tests = {"shoulder": ("LeftShoulder", (0,0,-0.55)), "elbow": ("LeftForeArm", (0,0,-0.75)), "hip": ("LeftUpLeg", (0.55,0,0)), "knee": ("LeftLeg", (-0.65,0,0))}
+    for region, data in tests.items():
+        bone, rotation = data
+        pb = arm.pose.bones.get(bone)
+        if pb is None: raise RuntimeError("Missing pose QA bone: "+bone)
+        pb.rotation_mode="XYZ"; pb.rotation_euler=rotation
+        bpy.context.view_layer.update()
+        ev=body.evaluated_get(bpy.context.evaluated_depsgraph_get()); mesh=ev.to_mesh()
+        moved=sum(1 for i,v in enumerate(mesh.vertices) if (body.matrix_world @ v.co-neutral[i]).length>1e-5)
+        ev.to_mesh_clear()
+        if moved<5: raise RuntimeError("No meaningful "+region+" deformation detected")
+        print("Pose QA",region,"moved vertices",moved)
+        pb.rotation_euler=(0,0,0); bpy.context.view_layer.update()
+    for pb in arm.pose.bones: pb.rotation_mode="XYZ"; pb.rotation_euler=(0,0,0)
+    bpy.context.view_layer.update()
+
 # Verify all source components are validly attached before any GLB export.
 validate_mesh_bindings(parts)
 validate_weight_paint_data(parts)
+validate_pose_deformation(parts)
 print("Validated skinned mesh components:", len(parts))
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
