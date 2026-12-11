@@ -78,3 +78,8 @@ The first release target is a stable single-player prototype. Multiplayer, onlin
 ## Validation status
 
 The map generator has been committed to the repository. It still needs to be opened and run in Godot Editor, then tested on Windows and an Android device. No successful gameplay or Android export test is claimed yet.
+
+
+## Production protagonist target
+
+The approved production character requirements, asset pipeline, rig/animation expectations, Android budgets and acceptance checks are documented in [`docs/PROTAGONIST_MASTER_SPEC.md`](docs/PROTAGONIST_MASTER_SPEC.md). The asset workspace is `assets/characters/protagonist/`. The current procedural visual remains a temporary gameplay placeholder and is not represented as a finished AAA character.
