@@ -44,4 +44,9 @@ blender --background --factory-startup --python tools/generate_protagonist.py
 - Godot visual loader: `scripts/protagonist_visual.gd`
 - Runtime animation names are `HP_Idle`, `HP_Walk`, `HP_Run`, `HP_Sprint`, `HP_Crouch_Walk`, `HP_Sneak`, `HP_Jump`, `HP_Fall`, `HP_Landing`, `HP_Move_Backward`, `HP_Strafe_Left`, `HP_Strafe_Right`, `HP_Turn_Left`, `HP_Turn_Right`, `HP_Climb`, `HP_Sit`, `HP_Interact`, `HP_Damage`, and `HP_Death`.
 
-The current runtime chooses the primary LOD0 model. Distance-based LOD swapping is still pending. First-person mode hides the third-person model; dedicated first-person arms are pending. The procedural fallback is used in headless mode because the dummy renderer cannot perform a real visual rendering test.
+The current runtime starts with LOD0 and swaps to LOD1/LOD2 by camera distance while preserving the active animation and playback position. Distance-based LOD swapping is implemented: LOD0 is used within 18 m of the active camera, LOD1 from 18–42 m, and LOD2 beyond 42 m. Transition quality and real-device performance still need visual QA. First-person mode hides the third-person model; dedicated first-person arms are pending. The procedural fallback is used in headless mode because the dummy renderer cannot perform a real visual rendering test.
+
+
+## Editable Blender source
+
+The generated editable source project is committed at `source/HP_Protagonist_Source.blend`. It contains the procedural model, materials, armature and animation actions used by the export generator.
