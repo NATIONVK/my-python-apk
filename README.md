@@ -32,6 +32,20 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 This is a playable greybox-style map foundation, not a finished open world. Most buildings are still greybox exteriors; richer interiors, advanced traffic AI, missions and streaming districts are planned for later milestones.
 
 
+## Graphics Realism Upgrade
+
+The `graphics/realism-enhancement` development branch contains a conservative visual-quality pass that preserves the existing procedural 500m city layout and player systems.
+
+- Improved sky and ambient-light balance using the existing Godot 4.3 GL Compatibility renderer.
+- Filmic exposure and restrained atmospheric distance fog.
+- Shadow-casting primary directional sunlight with a bounded shadow distance.
+- Shared surface-material cache to reduce duplicate material allocations.
+- Subtle procedural asphalt grain and high-roughness road response.
+- Darker, more reflective architectural window panels instead of over-bright emissive window blocks.
+- Refined HUD backplate, touch-button states and viewport-aware UI scale.
+
+This is a stylized-realism foundation, not a photorealistic asset replacement. The repository currently builds most of its city from procedural geometry and has no authored high-resolution environment texture library. Visual acceptance still requires screenshots and performance checks on target Android devices.
+
 ## Protagonist Character 1.1
 
 - Added a Blender source generator at `tools/generate_protagonist.py`.
