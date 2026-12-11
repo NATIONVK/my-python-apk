@@ -13,7 +13,6 @@ func _validate() -> void:
 		return
 
 	var instance := packed.instantiate()
-	root.add_child(instance)
 	var mesh_count := 0
 	var null_mesh_count := 0
 	var animation_player: AnimationPlayer
@@ -41,5 +40,6 @@ func _validate() -> void:
 		push_error("Protagonist import validation failed.")
 		quit(1)
 		return
-	print("Protagonist GLB import validation passed.")
+	print("Protagonist GLB import validation passed (resource-level, no renderer attachment).")
+	instance.free()
 	quit(0)
