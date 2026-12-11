@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
+const HEADQUARTERS_SCRIPT := preload("res://scripts/headquarters.gd")
 const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
@@ -24,10 +25,15 @@ func _ready() -> void:
 	_build_neon_advertising()
 	_build_landmarks()
 	_build_city_life()
-	var player := PLAYER_SCENE.instantiate()
+	var headquarters := Node3D.new()
+	headquarters.name = "Headquarters"
+	headquarters.set_script(HEADQUARTERS_SCRIPT)
+	add_child(headquarters)
+	var player := PLAYER_SCENE.instantiate() as CharacterBody3D
 	player.name = "Player"
-	player.position = Vector3(0, 0.15, 24)
+	player.position = Vector3(0, -17.8, 8)
 	add_child(player)
+	headquarters.call("register_player", player)
 	var hud := CanvasLayer.new()
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)

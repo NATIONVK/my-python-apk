@@ -36,6 +36,7 @@ func _ready() -> void:
 	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump", mobile_controls)
 	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint", mobile_controls)
 	_add_action_button(root, "CROUCH", Vector2(-210, -280), "crouch", mobile_controls)
+	_add_action_button(root, "USE", Vector2(-210, -368), "interact", mobile_controls)
 
 	var camera_button := Button.new()
 	camera_button.text = "CAM"

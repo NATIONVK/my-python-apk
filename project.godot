@@ -27,3 +27,4 @@ jump={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":32)]}
 sprint={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
 toggle_camera={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":86)]}
 crouch={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194326)]}
+interact={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":69)]}
