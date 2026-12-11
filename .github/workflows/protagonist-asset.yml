@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: protagonist-asset-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-24.04
@@ -35,11 +39,12 @@ jobs:
           cp build/protagonist/*.glb assets/characters/protagonist/generated/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --soft "origin/$GITHUB_REF_NAME"
           git add assets/characters/protagonist/generated/*.glb
           if ! git diff --cached --quiet; then
             git commit -m "assets: generate protagonist GLB LOD package"
-            git pull --rebase origin "$GITHUB_REF_NAME"
-            git push
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
       - name: Upload protagonist asset package
         uses: actions/upload-artifact@v4
