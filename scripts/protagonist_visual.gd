@@ -3,7 +3,13 @@ extends Node3D
 ## Uses a real Skeleton3D hierarchy and BoneAttachment3D rigid segments.
 ## Production skinned topology, facial blendshapes and authored motion clips remain future asset work.
 
-const IMPORTED_MODEL_PATH := "res://assets/characters/protagonist/generated/HP_Protagonist_LOD0.glb"
+const IMPORTED_MODEL_PATHS := [
+	"res://assets/characters/protagonist/generated/HP_Protagonist_LOD0.glb",
+	"res://assets/characters/protagonist/generated/HP_Protagonist_LOD1.glb",
+	"res://assets/characters/protagonist/generated/HP_Protagonist_LOD2.glb"
+]
+const LOD1_DISTANCE := 18.0
+const LOD2_DISTANCE := 42.0
 
 var skeleton: Skeleton3D
 var bone_ids: Dictionary = {}
@@ -16,23 +22,72 @@ var imported_animation_player: AnimationPlayer
 var imported_model_active := false
 var current_clip := ""
 var landing_hold := 0.0
+var active_lod := -1
+var lod_check_timer := 0.0
 
 func _ready() -> void:
-	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(IMPORTED_MODEL_PATH):
-		var packed_model := load(IMPORTED_MODEL_PATH) as PackedScene
-		if packed_model:
-			imported_model = packed_model.instantiate() as Node3D
-			if imported_model:
-				add_child(imported_model)
-				imported_animation_player = _find_animation_player(imported_model)
-				if imported_animation_player:
-					imported_model_active = true
-					_configure_imported_animations()
-					_play_imported_clip("HP_Idle")
-					return
+	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(IMPORTED_MODEL_PATHS[0]):
+		_switch_lod(0)
+		if imported_model_active:
+			return
 	# Keep a procedural fallback for editor checkouts made before the GLB asset is generated.
 	_build_skeleton()
 	_build_attached_meshes()
+
+func _process(delta: float) -> void:
+	if not imported_model_active:
+		return
+	lod_check_timer += delta
+	if lod_check_timer < 0.35:
+		return
+	lod_check_timer = 0.0
+	var active_camera := get_viewport().get_camera_3d()
+	if active_camera == null:
+		return
+	var distance := global_position.distance_to(active_camera.global_position)
+	var wanted_lod := 0
+	if distance >= LOD2_DISTANCE:
+		wanted_lod = 2
+	elif distance >= LOD1_DISTANCE:
+		wanted_lod = 1
+	if wanted_lod != active_lod:
+		_switch_lod(wanted_lod)
+
+func _switch_lod(lod_index: int) -> void:
+	if lod_index < 0 or lod_index >= IMPORTED_MODEL_PATHS.size():
+		return
+	var path := IMPORTED_MODEL_PATHS[lod_index]
+	if not ResourceLoader.exists(path):
+		return
+	var packed_model := load(path) as PackedScene
+	if packed_model == null:
+		return
+	var next_model := packed_model.instantiate() as Node3D
+	if next_model == null:
+		return
+	var next_player := _find_animation_player(next_model)
+	if next_player == null:
+		next_model.queue_free()
+		return
+	var previous_position := 0.0
+	var previous_speed := 1.0
+	if imported_animation_player:
+		previous_position = imported_animation_player.get_current_animation_position()
+		previous_speed = imported_animation_player.speed_scale
+	var previous_model := imported_model
+	add_child(next_model)
+	imported_model = next_model
+	imported_animation_player = next_player
+	imported_model_active = true
+	active_lod = lod_index
+	_configure_imported_animations()
+	var resume_clip := current_clip if not current_clip.is_empty() else "HP_Idle"
+	current_clip = ""
+	_play_imported_clip(resume_clip, previous_speed)
+	if imported_animation_player.is_playing():
+		imported_animation_player.seek(previous_position, true)
+	if previous_model:
+		previous_model.queue_free()
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
