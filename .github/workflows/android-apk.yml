@@ -2,6 +2,16 @@ name: Godot Android APK Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - 'assets/**'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-apk.yml'
   push:
     branches: [ main, master ]
     paths:
