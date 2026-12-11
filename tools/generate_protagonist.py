@@ -358,6 +358,8 @@ def voxel_weld_deformable_body():
     for index, (position, weights) in enumerate(samples):
         tree.insert(position, index)
     tree.balance()
+    while body.vertex_groups:
+        body.vertex_groups.remove(body.vertex_groups[0])
     groups = {name: body.vertex_groups.new(name=name) for name in sorted(deform_names)}
     for vertex in body.data.vertices:
         world_position = body.matrix_world @ vertex.co
