@@ -119,6 +119,8 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 
 ### Additional work committed (2026-12-11)
 
+- Added a higher-density tapered face shell, ring-built continuous torso base, continuous upper/lower limb skin shells, and separately weighted palm/finger skin meshes. Weight influence is blended across adjacent segment bones at joints as an initial procedural skinning pass. These are topology/weighting improvements, not artist-finished anatomy; shoulder/elbow/knee deformation and facial silhouette still require visual Blender review and refinement.
+
 - Added a pre-export mesh-binding integrity check: every generated mesh must contain vertices, have the protagonist armature modifier, use valid bone groups, and have normalized vertex weights. This validates export structure only; it does not replace blended skin weights or deformation review.
 
 - Added generator preflight checks for critical humanoid bone-parent relationships and ensured every required animation action contains keyed bone-pose channels. This catches structural errors and empty clips, but does not prove visual deformation or animation quality.
