@@ -78,8 +78,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var grounded_after := is_on_floor()
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	var landed := not was_grounded and grounded_after
 	if character_visual.has_method("animate_locomotion"):
-		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta, velocity.y, grounded_after, is_crouching)
+		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta, velocity.y, grounded_after, is_crouching, input_vector, landed)
 	was_grounded = grounded_after
 
 func toggle_camera() -> void:
