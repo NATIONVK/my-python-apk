@@ -197,16 +197,14 @@ func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta
 		var sign := -1.0 if side == "L" else 1.0
 		var leg_swing := stride * sign
 		var side_step := cos(phase) * lateral_amount * lateral_sign * 0.20
-		_set_rotation("Thigh_" + side, Vector3.RIGHT, leg_swing - crouch_amount * 0.62 + backward_amount * 0.12)
-		_set_rotation("Thigh_" + side, Vector3.UP, side_step)
+		skeleton.set_bone_pose_rotation(int(bone_ids["Thigh_" + side]), Quaternion.from_euler(Vector3(leg_swing - crouch_amount * 0.62 + backward_amount * 0.12, side_step, 0.0)))
 		_set_rotation("Calf_" + side, Vector3.RIGHT, maxf(0.0, -leg_swing) * 0.75 + crouch_amount * 1.05 + landing_pose * 0.35)
 		_set_rotation("Foot_" + side, Vector3.RIGHT, -crouch_amount * 0.35 - air_amount * 0.12)
 		_set_rotation("UpperArm_" + side, Vector3.RIGHT, -stride * sign * 0.78 - crouch_amount * 0.18 - jump_pose * 0.72 - fall_pose * 0.45)
 		_set_rotation("LowerArm_" + side, Vector3.RIGHT, -0.12 - crouch_amount * 0.45 - jump_pose * 0.35 - fall_pose * 0.18)
 		_set_rotation("Hand_" + side, Vector3.RIGHT, 0.05 * sin(phase + sign))
 
-	_set_rotation("Spine", Vector3.RIGHT, -0.10 * blend - crouch_amount * 0.12 + air_amount * 0.10 + landing_pose * 0.24 + backward_amount * 0.08)
-	_set_rotation("Spine", Vector3.UP, -move_input.x * 0.10)
+	skeleton.set_bone_pose_rotation(int(bone_ids["Spine"]), Quaternion.from_euler(Vector3(-0.10 * blend - crouch_amount * 0.12 + air_amount * 0.10 + landing_pose * 0.24 + backward_amount * 0.08, -move_input.x * 0.10, 0.0)))
 	_set_rotation("Chest", Vector3.RIGHT, 0.04 * sin(phase * 2.0) * blend + jump_pose * 0.12)
 	_set_rotation("Head", Vector3.RIGHT, 0.018 * sin(phase * 0.5) - fall_pose * 0.08)
 	_set_rotation("Neck", Vector3.RIGHT, 0.015 * sin(phase * 0.7))
