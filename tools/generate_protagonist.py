@@ -262,9 +262,6 @@ actions.append(action("HP_Damage",(1,5,12),{"Spine":[(1,(0,0,0)),(5,(.45,0,0)),(
 actions.append(action("HP_Death",(1,12,30),{"Spine":[(1,(0,0,0)),(12,(1.2,0,0)),(30,(1.55,0,0))],"LeftUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))],"RightUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))]}))
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
-bpy.ops.object.select_all(action='DESELECT')
-for o in [arm]+parts: o.select_set(True)
-bpy.context.view_layer.objects.active=arm
 scene.frame_start=1; scene.frame_end=32
 arm.animation_data_create()
 for act in actions:
@@ -283,34 +280,77 @@ def export_selected(path, selected):
         export_materials='EXPORT', export_image_format='AUTO',
         export_nla_strips=True, export_force_sampling=True)
 
-export_selected(OUT/"HP_Protagonist_LOD0.glb", [arm]+parts)
+def apply_non_armature_modifiers(obj):
+    for mod in list(obj.modifiers):
+        if mod.type == 'ARMATURE':
+            continue
+        bpy.ops.object.select_all(action='DESELECT')
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active=obj
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+def join_by_material(source_parts, name_prefix):
+    groups={}
+    for obj in source_parts:
+        apply_non_armature_modifiers(obj)
+        material_name=obj.data.materials[0].name if obj.data.materials else "Unassigned"
+        groups.setdefault(material_name,[]).append(obj)
+    joined=[]
+    for material_name,objects in groups.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in objects: obj.select_set(True)
+        active=objects[0]
+        bpy.context.view_layer.objects.active=active
+        if len(objects)>1:
+            bpy.ops.object.join()
+        active.name=name_prefix+material_name
+        joined.append(active)
+    return joined
+
+# Export a camera-relative arms-only viewmodel before batching the full character.
+fp_prefixes=[
+    "Jacket_Sleeve_L","Forearm_Sleeve_L","Glove_Palm_L","Glove_Index_L","Glove_Middle_L","Glove_Ring_L","Glove_Pinky_L","Glove_Thumb_L","Wrist_Device_L","Sleeve_Patch_L",
+    "Jacket_Sleeve_R","Forearm_Sleeve_R","Glove_Palm_R","Glove_Index_R","Glove_Middle_R","Glove_Ring_R","Glove_Pinky_R","Glove_Thumb_R","Wrist_Device_R","Sleeve_Patch_R"
+]
+fp_sources=[obj for obj in parts if any(obj.name.startswith(prefix) for prefix in fp_prefixes)]
+fp_duplicates=[]
+for src in fp_sources:
+    dup=src.copy()
+    dup.data=src.data.copy()
+    bpy.context.collection.objects.link(dup)
+    dup.parent=arm
+    fp_duplicates.append(dup)
+fp_joined=join_by_material(fp_duplicates,"HP_FP_")
+export_selected(OUT/"HP_Protagonist_FP_Arms.glb",[arm]+fp_joined)
+for obj in fp_joined: bpy.data.objects.remove(obj,do_unlink=True)
+
+source_part_count=len(parts)
+parts=join_by_material(parts,"HP_")
+print("Batched runtime meshes:",len(parts),"from source components:",source_part_count)
+export_selected(OUT/"HP_Protagonist_LOD0.glb",[arm]+parts)
+
 for label,ratio in [("LOD1",.58),("LOD2",.28)]:
     reduced=[]
     for src in parts:
-        dup=src.copy(); dup.data=src.data.copy()
+        dup=src.copy()
+        dup.data=src.data.copy()
         dup.name=src.name+"_"+label
         bpy.context.collection.objects.link(dup)
         dup.parent=arm
         dec=dup.modifiers.new("HP_"+label+"_Decimate","DECIMATE")
         dec.ratio=ratio
         bpy.context.view_layer.objects.active=dup
+        bpy.ops.object.select_all(action='DESELECT')
         dup.select_set(True)
         bpy.ops.object.modifier_apply(modifier=dec.name)
         reduced.append(dup)
-    export_selected(OUT/("HP_Protagonist_"+label+".glb"), [arm]+reduced)
+    export_selected(OUT/("HP_Protagonist_"+label+".glb"),[arm]+reduced)
     tri_count=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons) for obj in reduced)
     print(label,"triangles:",tri_count)
-    for dup in reduced: bpy.data.objects.remove(dup, do_unlink=True)
+    for dup in reduced: bpy.data.objects.remove(dup,do_unlink=True)
+
 lod0_triangles=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons) for obj in parts)
-
-fp_prefixes=[
-    "Jacket_Sleeve_L","Forearm_Sleeve_L","Glove_Palm_L","Glove_Index_L","Glove_Middle_L","Glove_Ring_L","Glove_Pinky_L","Glove_Thumb_L","Wrist_Device_L","Sleeve_Patch_L",
-    "Jacket_Sleeve_R","Forearm_Sleeve_R","Glove_Palm_R","Glove_Index_R","Glove_Middle_R","Glove_Ring_R","Glove_Pinky_R","Glove_Thumb_R","Wrist_Device_R","Sleeve_Patch_R"
-]
-fp_parts=[obj for obj in parts if any(obj.name.startswith(prefix) for prefix in fp_prefixes)]
-export_selected(OUT/"HP_Protagonist_FP_Arms.glb", [arm]+fp_parts)
-
-print("Generated LOD0/LOD1/LOD2 and first-person arms GLB exports in", OUT)
+print("Generated LOD0/LOD1/LOD2 and first-person arms GLB exports in",OUT)
 print("LOD0 triangles:",lod0_triangles)
-print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
+print("Runtime mesh batches:",len(parts),"Source components:",source_part_count,"Actions:",len(actions),"Bones:",len(arm_data.bones))
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"HP_Protagonist_Source.blend"))
