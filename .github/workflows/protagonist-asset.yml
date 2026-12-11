@@ -35,12 +35,13 @@ jobs:
           ls -lh build/protagonist/*.glb
       - name: Commit generated GLB assets to repository
         run: |
-          mkdir -p assets/characters/protagonist/generated
-          cp build/protagonist/*.glb assets/characters/protagonist/generated/
+          mkdir -p /tmp/hp-generated assets/characters/protagonist/generated
+          cp build/protagonist/*.glb /tmp/hp-generated/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin "$GITHUB_REF_NAME"
-          git reset --soft "origin/$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
+          cp /tmp/hp-generated/*.glb assets/characters/protagonist/generated/
           git add assets/characters/protagonist/generated/*.glb
           if ! git diff --cached --quiet; then
             git commit -m "assets: generate protagonist GLB LOD package"
