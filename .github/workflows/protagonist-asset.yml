@@ -12,20 +12,23 @@ permissions:
   contents: write
 
 concurrency:
-  group: protagonist-asset-${{ github.ref }}
-  cancel-in-progress: false
+  group: protagonist-asset-global
+  cancel-in-progress: true
 
 jobs:
   generate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
+        timeout-minutes: 8
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
           blender --version
       - name: Generate rigged GLB and LOD variants
+        timeout-minutes: 15
         run: |
           mkdir -p build/protagonist
           PYTHONPATH=/usr/lib/python3/dist-packages blender --background --factory-startup --python tools/generate_protagonist.py
