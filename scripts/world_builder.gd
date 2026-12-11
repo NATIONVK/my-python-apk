@@ -10,6 +10,9 @@ const CYAN := Color(0.0, 0.82, 1.0)
 const MAGENTA := Color(1.0, 0.04, 0.48)
 const PURPLE := Color(0.48, 0.16, 1.0)
 
+var _surface_material_cache: Dictionary = {}
+var _road_surface_material: ShaderMaterial
+
 func _ready() -> void:
 	_build_environment()
 	_build_map_ground()
@@ -38,23 +41,33 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.008, 0.012, 0.055)
-	sky_material.sky_horizon_color = Color(0.10, 0.025, 0.16)
-	sky_material.ground_bottom_color = Color(0.008, 0.01, 0.025)
-	sky_material.ground_horizon_color = Color(0.035, 0.018, 0.07)
+	sky_material.sky_top_color = Color(0.012, 0.022, 0.052)
+	sky_material.sky_horizon_color = Color(0.12, 0.075, 0.13)
+	sky_material.ground_bottom_color = Color(0.009, 0.014, 0.025)
+	sky_material.ground_horizon_color = Color(0.045, 0.035, 0.065)
 	sky.sky_material = sky_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.28, 0.24, 0.48)
-	environment.ambient_light_energy = 0.75
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.62
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.0
+	environment.tonemap_white = 1.15
+	environment.adjustment_enabled = true
+	environment.adjustment_contrast = 1.06
+	environment.adjustment_saturation = 1.08
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.075, 0.095, 0.15)
+	environment.fog_density = 0.0009
+	environment.fog_sky_affect = 0.18
 	world_env.environment = environment
 	add_child(world_env)
 
 	var moonlight := DirectionalLight3D.new()
 	moonlight.rotation_degrees = Vector3(-52, -28, 0)
-	moonlight.light_color = Color(0.42, 0.52, 1.0)
-	moonlight.light_energy = 0.42
+	moonlight.light_color = Color(0.42, 0.52, 0.78)
+	moonlight.light_energy = 0.16
+	moonlight.shadow_enabled = false
 	add_child(moonlight)
 
 func _build_map_ground() -> void:
@@ -70,8 +83,8 @@ func _build_map_ground() -> void:
 func _build_roads() -> void:
 	# Five north-south and five east-west roads form a navigable city grid.
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
-		_add_box(Vector3(road_offset, 0.025, 0), Vector3(ROAD_WIDTH, 0.06, MAP_SIZE), Color(0.025, 0.032, 0.055), false)
-		_add_box(Vector3(0, 0.03, road_offset), Vector3(MAP_SIZE, 0.06, ROAD_WIDTH), Color(0.025, 0.032, 0.055), false)
+		_add_road_surface(Vector3(road_offset, 0.025, 0), Vector3(ROAD_WIDTH, 0.06, MAP_SIZE))
+		_add_road_surface(Vector3(0, 0.03, road_offset), Vector3(MAP_SIZE, 0.06, ROAD_WIDTH))
 		for step in range(-24, 25):
 			var distance := float(step) * 10.0
 			_add_box(Vector3(road_offset - 2.5, 0.07, distance), Vector3(0.14, 0.025, 3.8), Color(0.35, 0.42, 0.58), false)
@@ -162,7 +175,7 @@ func _build_building(pos: Vector3, size: Vector3, tint: Color, neon: Color) -> v
 		for column in range(3):
 			var x_offset := (float(column) - 1.0) * size.x * 0.25
 			var y_offset := 1.8 + float(row) * 2.8
-			_add_glow_box(pos + Vector3(x_offset, y_offset, size.z * 0.5 + 0.09), Vector3(1.15, 1.35, 0.08), Color(0.08, 0.55, 0.85))
+			_add_box(pos + Vector3(x_offset, y_offset, size.z * 0.5 + 0.09), Vector3(1.15, 1.35, 0.08), Color(0.025, 0.12, 0.18), false, false, "glass")
 
 func _build_street_lighting() -> void:
 	for road_offset in [-200.0, -100.0, 0.0, 100.0, 200.0]:
@@ -410,20 +423,64 @@ func _build_landmarks() -> void:
 func _add_glow_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	_add_box(pos, size, color, false, true)
 
-func _add_box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: bool = false) -> void:
+func _get_surface_material(color: Color, glowing: bool = false, surface_type: String = "default") -> StandardMaterial3D:
+	var key := color.to_html(true) + ("_glow" if glowing else "") + "_" + surface_type
+	if _surface_material_cache.has(key):
+		return _surface_material_cache[key] as StandardMaterial3D
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = 0.52 if surface_type == "glass" else (0.18 if surface_type == "road" else 0.32)
+	material.roughness = 0.24 if surface_type == "glass" else (0.88 if surface_type == "road" else 0.62)
+	if surface_type == "glass":
+		material.emission_enabled = true
+		material.emission = color * 0.16
+		material.emission_energy_multiplier = 0.45
+	if glowing:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 1.15
+	_surface_material_cache[key] = material
+	return material
+
+func _add_road_surface(pos: Vector3, size: Vector3) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
 	mesh_instance.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.metallic = 0.32
-	material.roughness = 0.48
-	if glowing:
-		material.emission_enabled = true
-		material.emission = color
-		material.emission_energy_multiplier = 1.7
-	mesh_instance.material_override = material
+	if _road_surface_material == null:
+		var shader := Shader.new()
+		shader.code = """
+		shader_type spatial;
+		render_mode diffuse_burley, specular_schlick_ggx;
+		uniform vec3 road_color : source_color = vec3(0.025, 0.032, 0.055);
+		float hash_noise(vec2 p) {
+			p = fract(p * vec2(123.34, 456.21));
+			p += dot(p, p + 45.32);
+			return fract(p.x * p.y);
+		}
+		void fragment() {
+			float grain = hash_noise(floor(UV * vec2(520.0, 520.0)));
+			float broad = hash_noise(floor(UV * vec2(42.0, 42.0)));
+			float variation = 0.91 + grain * 0.075 + broad * 0.045;
+			ALBEDO = road_color * variation;
+			ROUGHNESS = 0.9;
+			METALLIC = 0.025;
+		}
+		"""
+		_road_surface_material = ShaderMaterial.new()
+		_road_surface_material.shader = shader
+	mesh_instance.material_override = _road_surface_material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.position = pos
+	add_child(mesh_instance)
+
+func _add_box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: bool = false, surface_type: String = "default") -> void:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	mesh_instance.material_override = _get_surface_material(color, glowing, surface_type)
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if glowing else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mesh_instance.position = pos
 	add_child(mesh_instance)
 	if solid:
@@ -520,6 +577,10 @@ func _build_city_life() -> void:
 	_sun.rotation_degrees = Vector3(-48,-25,0)
 	_sun.light_energy = 0.4
 	_sun.light_color = Color(0.42,0.55,1.0)
+	_sun.shadow_enabled = true
+	_sun.shadow_bias = 0.045
+	_sun.shadow_normal_bias = 1.4
+	_sun.directional_shadow_max_distance = 110.0
 	add_child(_sun)
 	var water := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
