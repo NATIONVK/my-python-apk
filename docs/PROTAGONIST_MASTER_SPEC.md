@@ -119,6 +119,8 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 
 ### Additional work committed (2026-12-11)
 
+- Added a pre-export mesh-binding integrity check: every generated mesh must contain vertices, have the protagonist armature modifier, use valid bone groups, and have normalized vertex weights. This validates export structure only; it does not replace blended skin weights or deformation review.
+
 - Added generator preflight checks for critical humanoid bone-parent relationships and ensured every required animation action contains keyed bone-pose channels. This catches structural errors and empty clips, but does not prove visual deformation or animation quality.
 - Added procedural noise and bump nodes to the Blender skin, jacket and cargo-fabric materials. GLB export compatibility for these procedural nodes has not yet been visually verified; do not assume the exported runtime materials retain this detail.
 - Added upper/lower lip, chin and simple eyelid geometry to improve the face blockout. Lip color is now a separate muted material rather than the bright signal-red material.
