@@ -118,6 +118,8 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Godot headless project import, GLB resource validation and main-scene smoke validation have passed on the validated build. The headless renderer is not a substitute for visual GPU or phone testing.
 
 ### Additional work committed (2026-12-11)
+
+- Added generator preflight checks for critical humanoid bone-parent relationships and ensured every required animation action contains keyed bone-pose channels. This catches structural errors and empty clips, but does not prove visual deformation or animation quality.
 - Added procedural noise and bump nodes to the Blender skin, jacket and cargo-fabric materials. GLB export compatibility for these procedural nodes has not yet been visually verified; do not assume the exported runtime materials retain this detail.
 - Added upper/lower lip, chin and simple eyelid geometry to improve the face blockout. Lip color is now a separate muted material rather than the bright signal-red material.
 - These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow must complete successfully before the new GLBs can be considered generated.
