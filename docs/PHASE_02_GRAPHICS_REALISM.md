@@ -39,3 +39,23 @@ This is an incremental graphics foundation, not a completed AAA environment over
 - Before/after screenshots: not captured.
 
 Do not treat this branch as release-ready until Godot import, Android export, and real-device visual/performance checks pass.
+
+
+## World map graphics implementation slice
+
+Additional changes on this branch:
+- Replaced the single spherical planter crown with a deterministic multi-cluster tree model using a tapered trunk, branch meshes, varied leaf-cluster sizes, and a small foliage palette. Existing planter positions and map coordinates are unchanged.
+- Added a procedural grass surface shader to the existing central park footprint. It overlays the existing park ground and does not change the park boundary or paths.
+- Reworked the existing river shader with animated multi-directional ripples and a Fresnel-style view-angle sheen. This is a mobile-friendly stylized water response, not true planar reflection or refraction.
+- Connected the existing slow day/night sun cycle to sky-top, horizon, and ambient-light changes for a more visible environmental transition.
+
+Still outstanding for the full requested acceptance target:
+- Sculpted terrain, hills, soil/rock texture sets, terrain blending and terrain-aware collision.
+- Building facade replacement with authored meshes, detailed doors, balconies and production PBR texture maps.
+- Road/sidewalk surface atlas, drainage details, street furniture expansion and road mesh batching.
+- Full vegetation instancing/LOD, frustum and occlusion strategy.
+- Real reflection/refraction, reflection probes and physically based environment lighting beyond GL Compatibility limits.
+- Weather states (rain, heavy rain, fog, wind, wetness) and cloud/star/moon rendering.
+- Runtime graphics settings UI and device capability benchmarking.
+
+Validation remains pending: no Godot import, scene smoke test, Android APK build, device FPS/memory test, or before/after screenshot has been executed for these latest commits.
