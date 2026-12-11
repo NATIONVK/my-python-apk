@@ -13,9 +13,14 @@ on:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
 
+concurrency:
+  group: android-apk-global
+  cancel-in-progress: true
+
 jobs:
   build-android:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +32,7 @@ jobs:
           java-version: '17'
 
       - name: Install Android command-line tools and SDK
+        timeout-minutes: 12
         run: |
           export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -41,6 +47,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
       - name: Install Godot 4.3 and export templates
+        timeout-minutes: 8
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
@@ -66,9 +73,11 @@ jobs:
           EOF
 
       - name: Import project
+        timeout-minutes: 10
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
 
       - name: Export Android APK
+        timeout-minutes: 10
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.android/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
