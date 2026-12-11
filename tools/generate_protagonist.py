@@ -219,10 +219,35 @@ bpy.ops.object.select_all(action='DESELECT')
 for o in [arm]+parts: o.select_set(True)
 bpy.context.view_layer.objects.active=arm
 scene.frame_start=1; scene.frame_end=32
-bpy.ops.export_scene.gltf(filepath=str(OUT/"HP_Protagonist_LOD0.glb"),
-    export_format='GLB', use_selection=True, export_apply=False,
-    export_animations=True, export_skins=True, export_morph=False,
-    export_yup=True, export_materials='EXPORT', export_image_format='AUTO',
-    export_nla_strips=True, export_force_sampling=True)
-print("Generated", OUT/"HP_Protagonist_LOD0.glb")
+arm.animation_data_create()
+for act in actions:
+    track=arm.animation_data.nla_tracks.new()
+    track.name=act.name
+    track.strips.new(act.name, 1, act)
+arm.animation_data.action=None
+
+def export_selected(path, selected):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in selected: o.select_set(True)
+    bpy.context.view_layer.objects.active=arm
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB',
+        use_selection=True, export_apply=False, export_animations=True,
+        export_skins=True, export_morph=False, export_yup=True,
+        export_materials='EXPORT', export_image_format='AUTO',
+        export_nla_strips=True, export_force_sampling=True)
+
+export_selected(OUT/"HP_Protagonist_LOD0.glb", [arm]+parts)
+for label,ratio in [("LOD1",.58),("LOD2",.28)]:
+    reduced=[]
+    for src in parts:
+        dup=src.copy(); dup.data=src.data.copy()
+        dup.name=src.name+"_"+label
+        bpy.context.collection.objects.link(dup)
+        dup.parent=arm
+        dec=dup.modifiers.new("HP_"+label+"_Decimate","DECIMATE")
+        dec.ratio=ratio
+        reduced.append(dup)
+    export_selected(OUT/("HP_Protagonist_"+label+".glb"), [arm]+reduced)
+    for dup in reduced: bpy.data.objects.remove(dup, do_unlink=True)
+print("Generated LOD0/LOD1/LOD2 GLB exports in", OUT)
 print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
