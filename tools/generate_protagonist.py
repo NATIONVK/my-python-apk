@@ -721,10 +721,43 @@ def validate_pose_deformation(mesh_objects):
     for pb in arm.pose.bones: pb.rotation_mode="XYZ"; pb.rotation_euler=(0,0,0)
     bpy.context.view_layer.update()
 
+
+def validate_facial_morph_targets(mesh_objects):
+    """Ensure blink and mouth shape keys produce evaluated vertex movement."""
+    required = {
+        "HP_Realistic_Face_Topology": ("HP_Face_Jaw_Open", "HP_Face_Blink_L", "HP_Face_Blink_R"),
+        "HP_Facial_Quad_Loop_Patches": ("HP_Face_Blink_L", "HP_Face_Blink_R", "HP_Face_Mouth_Open"),
+    }
+    for object_name, key_names in required.items():
+        obj = next((item for item in mesh_objects if item.name == object_name), None)
+        if obj is None or obj.data.shape_keys is None:
+            raise RuntimeError("Facial morph mesh or shape keys missing: " + object_name)
+        keys = obj.data.shape_keys.key_blocks
+        for key_name in key_names:
+            key = keys.get(key_name)
+            if key is None:
+                raise RuntimeError("Missing facial morph target: " + key_name)
+            neutral = [point.co.copy() for point in obj.data.vertices]
+            key.value = 1.0
+            bpy.context.view_layer.update()
+            evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            evaluated_mesh = evaluated.to_mesh()
+            moved = sum(
+                1 for index, vertex in enumerate(evaluated_mesh.vertices)
+                if (vertex.co - neutral[index]).length > 1e-6
+            )
+            evaluated.to_mesh_clear()
+            key.value = 0.0
+            bpy.context.view_layer.update()
+            if moved < 1:
+                raise RuntimeError("Facial morph target does not deform mesh: " + key_name)
+            print("Facial morph QA", object_name, key_name, "moved vertices", moved)
+
 # Verify all source components are validly attached before any GLB export.
 validate_mesh_bindings(parts)
 validate_weight_paint_data(parts)
 validate_pose_deformation(parts)
+validate_facial_morph_targets(parts)
 print("Validated skinned mesh components:", len(parts))
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
