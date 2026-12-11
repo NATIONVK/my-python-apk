@@ -32,13 +32,14 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 This is a playable greybox-style map foundation, not a finished open world. Most buildings are still greybox exteriors; richer interiors, advanced traffic AI, missions and streaming districts are planned for later milestones.
 
 
-## Protagonist Character Prototype 0.9
+## Protagonist Character Prototype 1.0
 
-- Replaced the single capsule visual with a modular cyberpunk streetwear character built from low-cost 3D meshes.
-- Added separate head, hair, eyes, jacket panels, trousers, boots, hands and articulated arm/leg pivots.
-- Added procedural idle sway and basic walk/run/sprint limb motion driven by player velocity.
-- Preserved the existing CharacterBody3D movement, jump, camera toggle and Android touch-look input.
-- The current character is a lightweight in-engine prototype, not yet a scanned/sculpted AAA asset, full humanoid Skeleton3D rig, facial rig or motion-captured animation set.
+- Replaced the separate arm/leg pivot setup with a named `Skeleton3D` hierarchy and `BoneAttachment3D` rigid-segment attachments, including torso, head, arms, legs, feet and individual finger bones.
+- Added black tactical jacket, inner shirt, cargo-pocket details, utility belt, backpack, gloves, wrist devices, boots, earpiece and face blockout details.
+- Added procedural idle/locomotion posing with crouch and airborne pose blending. This is not a motion-captured animation library.
+- Added crouch input (Ctrl on PC and a touch button on Android), capsule-height adjustment, camera-height adjustment and slower crouch movement.
+- Improved acceleration/deceleration, floor snapping, slope angle and camera-yaw-relative movement while retaining first/third-person switching.
+- The current rig uses rigid bone attachments, not a deforming skinned mesh. High-resolution sculpt, production topology, PBR texture maps, facial blendshapes, authored animation clips and LOD0/1/2 are still outstanding.
 
 ## Controls
 
