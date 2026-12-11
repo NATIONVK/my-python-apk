@@ -131,7 +131,7 @@ for strand_index in range(64):
     curve_data.bevel_depth=.0016
     curve_data.bevel_resolution=1
     spline=curve_data.splines.new('BEZIER')
-    spline.bezier_points.add(2)
+    spline.bezier_points.add(3)
     points=[
         (x,-.073,1.805+0.012*(1.0-abs(x)/.105)),
         (x*.92,-.020,1.833+0.006*(1.0-abs(x)/.105)),
