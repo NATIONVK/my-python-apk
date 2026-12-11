@@ -21,3 +21,5 @@ jobs:
           chmod +x Godot_v4.3-stable_linux.x86_64
       - name: Import project and validate scripts
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+      - name: Launch main scene headlessly
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3
