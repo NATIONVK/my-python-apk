@@ -302,7 +302,15 @@ for label,ratio in [("LOD1",.58),("LOD2",.28)]:
     print(label,"triangles:",tri_count)
     for dup in reduced: bpy.data.objects.remove(dup, do_unlink=True)
 lod0_triangles=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons) for obj in parts)
-print("Generated LOD0/LOD1/LOD2 GLB exports in", OUT)
+
+fp_prefixes=[
+    "Jacket_Sleeve_L","Forearm_Sleeve_L","Glove_Palm_L","Glove_Index_L","Glove_Middle_L","Glove_Ring_L","Glove_Pinky_L","Glove_Thumb_L","Wrist_Device_L","Sleeve_Patch_L",
+    "Jacket_Sleeve_R","Forearm_Sleeve_R","Glove_Palm_R","Glove_Index_R","Glove_Middle_R","Glove_Ring_R","Glove_Pinky_R","Glove_Thumb_R","Wrist_Device_R","Sleeve_Patch_R"
+]
+fp_parts=[obj for obj in parts if any(obj.name.startswith(prefix) for prefix in fp_prefixes)]
+export_selected(OUT/"HP_Protagonist_FP_Arms.glb", [arm]+fp_parts)
+
+print("Generated LOD0/LOD1/LOD2 and first-person arms GLB exports in", OUT)
 print("LOD0 triangles:",lod0_triangles)
 print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"HP_Protagonist_Source.blend"))
