@@ -31,6 +31,15 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 
 This is a playable greybox-style map foundation, not a finished open world. Most buildings are still greybox exteriors; richer interiors, advanced traffic AI, missions and streaming districts are planned for later milestones.
 
+
+## Protagonist Character Prototype 0.9
+
+- Replaced the single capsule visual with a modular cyberpunk streetwear character built from low-cost 3D meshes.
+- Added separate head, hair, eyes, jacket panels, trousers, boots, hands and articulated arm/leg pivots.
+- Added procedural idle sway and basic walk/run/sprint limb motion driven by player velocity.
+- Preserved the existing CharacterBody3D movement, jump, camera toggle and Android touch-look input.
+- The current character is a lightweight in-engine prototype, not yet a scanned/sculpted AAA asset, full humanoid Skeleton3D rig, facial rig or motion-captured animation set.
+
 ## Controls
 
 | Action | Windows | Android |
