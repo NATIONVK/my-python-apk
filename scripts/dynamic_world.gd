@@ -51,6 +51,17 @@ func set_time(hour: int, minute: int = 0) -> void:
 func set_time_speed(multiplier: float) -> void:
 	game_minutes_per_real_second = clampf(multiplier, 0.01, 20.0)
 
+func set_time_mode(mode: String, custom_multiplier: float = 0.25) -> void:
+	match mode:
+		"Realistic":
+			set_time_speed(1.0 / 60.0)
+		"Accelerated":
+			set_time_speed(1.0)
+		"Custom":
+			set_time_speed(custom_multiplier)
+		_:
+			push_warning("DynamicWorld: unknown time mode: " + mode)
+
 func set_weather(value: String) -> void:
 	if not _weather_names.has(value):
 		push_warning("DynamicWorld: unsupported weather: " + value)
