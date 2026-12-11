@@ -102,9 +102,26 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Stage E: Godot scene/controller integration and gameplay validation.
 - Stage F: Windows and Android device QA.
 
-## Current project status (updated 2026-12-11)
-The repository now contains a named Skeleton3D hierarchy with BoneAttachment3D rigid-segment visuals, finger bones, a tactical outfit blockout, procedural locomotion/crouch/air posing, and controller crouch integration. This is an intermediate rigged blockout, not a production skinned character.
+## Current project status (2026-12-11)
 
-Still outstanding: high-resolution sculpt and retopology, deformation skinned body/clothing meshes, high-quality PBR maps, detailed facial rig/blendshapes, authored animation clips for every listed action, LOD0/1/2 meshes, final GLB/FBX exports, measured triangle/material/texture budgets, and real Android/Windows gameplay QA.
+### Implemented and generated
+- Godot player controller supports walk, sprint, jump, crouch, first/third-person camera switching, mouse/touch look, camera-relative directional input, floor snapping and slope-angle configuration.
+- Procedural fallback visual uses a Godot Skeleton3D with bone attachments and runtime idle/locomotion pose updates.
+- Directional pose blending now distinguishes forward/backward/strafe input and includes jump/fall/landing pose influence.
+- Blender source generator: `tools/generate_protagonist.py`.
+- Automated Blender workflow: `.github/workflows/protagonist-asset.yml`.
+- Successful Blender build generated three GLB variants (LOD0/LOD1/LOD2), 77 modular mesh parts, 47 armature bones (including finger chains) and 19 named animation actions. This confirms file generation/export only, not visual quality or animation review.
+- The generated GLBs are designed to be copied into `assets/characters/protagonist/generated/` by the asset workflow.
 
-The repository previously contained only a lightweight procedural visual prototype. It is useful for controller iteration only. It is not a photorealistic sculpted model, does not contain a complete Skeleton3D skinning rig, does not include the full animation library, and does not meet the LOD or texture deliverables. Each stage above must be completed and verified before the character is described as production-ready.
+### Still outstanding before production-ready acceptance
+- The Blender output is a procedural blockout made from primitive-derived parts, not a sculpted photorealistic human.
+- Mesh parts use rigid one-bone weights; production continuous deformation and artist-refined skin weights are not done.
+- No high-resolution skin pore/detail maps, authored texture atlases, normal/roughness/metallic image maps, or physically simulated cloth.
+- No facial blendshapes, eyelid/eye-direction rig or polished facial expressions.
+- The animation clips are procedural keyed poses, not motion-captured or animator-polished. Climb, sit, interact, damage and death need review and retargeting.
+- The exported LOD variants use geometric decimation; silhouette, facial quality, material count and triangle budgets have not been measured/approved.
+- Hand/foot IK, foot placement, stairs, slope edge cases and root-motion policy need further work.
+- GLB has not yet been wired as the active in-game visual. The current Godot procedural fallback remains active until the generated asset is committed and imported.
+- No real Android device or Windows gameplay QA has been performed.
+
+The 25K–45K triangle LOD0 target, texture memory budget, material count and frame-time targets remain measurable acceptance checks, not claims of completion. A successful headless build is not equivalent to final character approval.
