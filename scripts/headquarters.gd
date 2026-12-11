@@ -20,6 +20,7 @@ var active_loadout := "Standard"
 var active_operation := "No operation selected"
 var lighting_mode := "NORMAL"
 var _stations: Array[Dictionary] = []
+var _npc_nodes: Dictionary = {}
 var _facility_buttons: VBoxContainer
 var _world_entry_position := Vector3(0.0, 0.0, 18.0)
 
@@ -41,7 +42,10 @@ func _process(_delta: float) -> void:
 	var best_id := ""
 	var best_distance := 3.2
 	for station in _stations:
-		var distance := player.global_position.distance_to(station.position)
+		var target_position: Vector3 = station.position
+		if _npc_nodes.has(station.id) and is_instance_valid(_npc_nodes[station.id]):
+			target_position = _npc_nodes[station.id].global_position
+		var distance := player.global_position.distance_to(target_position)
 		if distance < best_distance:
 			best_distance = distance
 			best_id = station.id
@@ -174,9 +178,9 @@ func _build_npcs() -> void:
 		Vector3(-5.0, -17.8, 5.0), Vector3(5.0, -17.8, 5.0),
 		Vector3(5.0, -17.8, 13.0), Vector3(-5.0, -17.8, 13.0)
 	], Color(0.22, 0.42, 0.72), "npc_security")
-	_spawn_npc("MISSION COORDINATOR", Vector3(-20.0, -17.8, -7.0), [], Color(0.12, 0.68, 0.78), "npc_coordinator")
-	_spawn_npc("SYSTEMS ENGINEER", Vector3(20.0, -17.8, 5.0), [], Color(0.82, 0.42, 0.16), "npc_engineer")
-	_spawn_npc("NETWORK OPERATOR", Vector3(-20.0, -17.8, 15.0), [], Color(0.42, 0.3, 0.82), "npc_operator")
+	_spawn_npc("MISSION COORDINATOR", Vector3(-20.0, -17.8, -7.0), [Vector3(-20.0, -17.8, -7.0)], Color(0.12, 0.68, 0.78), "npc_coordinator")
+	_spawn_npc("SYSTEMS ENGINEER", Vector3(20.0, -17.8, 5.0), [Vector3(20.0, -17.8, 5.0)], Color(0.82, 0.42, 0.16), "npc_engineer")
+	_spawn_npc("NETWORK OPERATOR", Vector3(-20.0, -17.8, 15.0), [Vector3(-20.0, -17.8, 15.0)], Color(0.42, 0.3, 0.82), "npc_operator")
 
 func _spawn_npc(label: String, start: Vector3, patrol: Array[Vector3], uniform_color: Color, station_id: String) -> void:
 	var npc := CharacterBody3D.new()
@@ -219,6 +223,7 @@ func _spawn_npc(label: String, start: Vector3, patrol: Array[Vector3], uniform_c
 	visual.add_child(visor)
 	npc.position = start
 	add_child(npc)
+	_npc_nodes[station_id] = npc
 	_add_station(station_id, label, _npc_description(station_id), start, uniform_color)
 
 func _npc_material(color: Color, emissive: bool = false) -> StandardMaterial3D:
