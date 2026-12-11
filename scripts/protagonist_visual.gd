@@ -18,7 +18,7 @@ var current_clip := ""
 var landing_hold := 0.0
 
 func _ready() -> void:
-	if ResourceLoader.exists(IMPORTED_MODEL_PATH):
+	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(IMPORTED_MODEL_PATH):
 		var packed_model := load(IMPORTED_MODEL_PATH) as PackedScene
 		if packed_model:
 			imported_model = packed_model.instantiate() as Node3D
