@@ -13,13 +13,12 @@ func _ready() -> void:
 	root.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "WASD: Move   SHIFT: Sprint   SPACE: Jump   V: Camera   MOUSE: Look"
+	hint.text = "WASD: Move   SHIFT: Sprint   SPACE: Jump   CTRL: Crouch   V: Camera   MOUSE: Look"
 	hint.position = Vector2(18, 44)
 	hint.add_theme_color_override("font_color", Color(0.78, 0.82, 0.95))
 	hint.add_theme_font_size_override("font_size", 14)
 	root.add_child(hint)
 
-	# On Android, drag on the right half of the screen to rotate the camera.
 	var touch_hint := Label.new()
 	touch_hint.text = "LEFT: MOVE                         RIGHT: LOOK"
 	touch_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -36,6 +35,7 @@ func _ready() -> void:
 	_add_action_button(root, "→", Vector2(188, -88), "move_right", mobile_controls)
 	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump", mobile_controls)
 	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint", mobile_controls)
+	_add_action_button(root, "CROUCH", Vector2(-210, -280), "crouch", mobile_controls)
 
 	var camera_button := Button.new()
 	camera_button.text = "CAM"
