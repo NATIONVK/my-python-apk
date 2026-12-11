@@ -9,13 +9,14 @@ extends CharacterBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var camera: Camera3D
-var body_mesh: MeshInstance3D
+var character_visual: Node3D
 var first_person := false
+var vertical_velocity_before_move := 0.0
 
 func _ready() -> void:
 	camera_pivot = $CameraPivot
 	camera = $CameraPivot/Camera3D
-	body_mesh = $Body
+	character_visual = $CharacterVisual
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -24,7 +25,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_view(event.relative, mouse_sensitivity)
 	elif event is InputEventScreenDrag:
 		var screen_width := get_viewport().get_visible_rect().size.x
-		# Reserve the left side for movement controls; drag on the right to look.
 		if event.position.x > screen_width * 0.38:
 			_rotate_view(event.relative, touch_sensitivity)
 
@@ -48,7 +48,8 @@ func _physics_process(delta: float) -> void:
 
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint")
+	var speed := sprint_speed if sprinting else walk_speed
 
 	if direction.length_squared() > 0.001:
 		velocity.x = direction.x * speed
@@ -58,9 +59,12 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, speed * 7.0 * delta)
 
 	move_and_slide()
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	if character_visual.has_method("animate_locomotion"):
+		character_visual.call("animate_locomotion", planar_speed / sprint_speed, planar_speed > 0.15, sprinting, delta)
 
 func toggle_camera() -> void:
 	first_person = not first_person
 	camera.position = Vector3(0, 0, 0.08) if first_person else Vector3(0, 0, 4.5)
 	camera_pivot.position.y = 1.62 if first_person else 1.55
-	body_mesh.visible = not first_person
+	character_visual.visible = not first_person
