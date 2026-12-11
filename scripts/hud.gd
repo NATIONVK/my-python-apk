@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const VIRTUAL_JOYSTICK_SCRIPT := preload("res://scripts/virtual_joystick.gd")
+
 func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -29,10 +31,9 @@ func _ready() -> void:
 	root.add_child(touch_hint)
 
 	var mobile_controls := OS.has_feature("mobile")
-	_add_action_button(root, "↑", Vector2(100, -176), "move_forward", mobile_controls)
-	_add_action_button(root, "↓", Vector2(100, -88), "move_backward", mobile_controls)
-	_add_action_button(root, "←", Vector2(12, -88), "move_left", mobile_controls)
-	_add_action_button(root, "→", Vector2(188, -88), "move_right", mobile_controls)
+	if mobile_controls:
+		_add_virtual_joystick(root, false)
+		_add_virtual_joystick(root, true)
 	_add_action_button(root, "JUMP", Vector2(-210, -104), "jump", mobile_controls)
 	_add_action_button(root, "RUN", Vector2(-210, -192), "sprint", mobile_controls)
 	_add_action_button(root, "CROUCH", Vector2(-210, -280), "crouch", mobile_controls)
@@ -46,6 +47,38 @@ func _ready() -> void:
 	camera_button.visible = mobile_controls
 	camera_button.pressed.connect(_toggle_camera)
 	root.add_child(camera_button)
+
+func _add_virtual_joystick(parent: Control, camera_mode: bool) -> void:
+	var joystick := Control.new()
+	joystick.name = "CameraJoystick" if camera_mode else "MovementJoystick"
+	joystick.set_script(VIRTUAL_JOYSTICK_SCRIPT)
+	joystick.set("camera_mode", camera_mode)
+	joystick.custom_minimum_size = Vector2(148, 148)
+	joystick.size = Vector2(148, 148)
+	joystick.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if camera_mode else Control.PRESET_BOTTOM_LEFT)
+	joystick.position = Vector2(-170, -170) if camera_mode else Vector2(22, -170)
+	if camera_mode:
+		joystick.connect("value_changed", _on_camera_joystick_changed)
+	else:
+		joystick.connect("value_changed", _on_movement_joystick_changed)
+	parent.add_child(joystick)
+
+func _on_movement_joystick_changed(value: Vector2) -> void:
+	_set_action_strength("move_left", maxf(-value.x, 0.0))
+	_set_action_strength("move_right", maxf(value.x, 0.0))
+	_set_action_strength("move_forward", maxf(-value.y, 0.0))
+	_set_action_strength("move_backward", maxf(value.y, 0.0))
+
+func _on_camera_joystick_changed(value: Vector2) -> void:
+	var player := get_parent().get_node_or_null("Player")
+	if player and player.has_method("set_camera_stick"):
+		player.call("set_camera_stick", value)
+
+func _set_action_strength(action: String, strength: float) -> void:
+	if strength > 0.001:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)
 
 func _add_action_button(parent: Control, caption: String, offset: Vector2, action: String, visible_on_mobile: bool) -> void:
 	var button := Button.new()
