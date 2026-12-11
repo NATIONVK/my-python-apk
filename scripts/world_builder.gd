@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 const HEADQUARTERS_SCRIPT := preload("res://scripts/headquarters.gd")
+const DYNAMIC_WORLD_SCRIPT := preload("res://scripts/dynamic_world.gd")
 const MAP_SIZE := 500.0
 const MAP_HALF := MAP_SIZE * 0.5
 const ROAD_WIDTH := 14.0
@@ -34,12 +35,17 @@ func _ready() -> void:
 	player.position = Vector3(0, -17.8, 8)
 	add_child(player)
 	headquarters.call("register_player", player)
+	var dynamic_world := Node.new()
+	dynamic_world.name = "DynamicWorld"
+	dynamic_world.set_script(DYNAMIC_WORLD_SCRIPT)
+	add_child(dynamic_world)
+	dynamic_world.call("configure", _world_environment, _sun, _moonlight, player, self)
 	var hud := CanvasLayer.new()
 	hud.set_script(HUD_SCRIPT)
 	add_child(hud)
 
 func _build_environment() -> void:
-	var world_env := WorldEnvironment.new()
+	_world_environment = WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -54,14 +60,14 @@ func _build_environment() -> void:
 	environment.ambient_light_color = Color(0.28, 0.24, 0.48)
 	environment.ambient_light_energy = 0.75
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	world_env.environment = environment
-	add_child(world_env)
+	_world_environment.environment = environment
+	add_child(_world_environment)
 
-	var moonlight := DirectionalLight3D.new()
-	moonlight.rotation_degrees = Vector3(-52, -28, 0)
-	moonlight.light_color = Color(0.42, 0.52, 1.0)
-	moonlight.light_energy = 0.42
-	add_child(moonlight)
+	_moonlight = DirectionalLight3D.new()
+	_moonlight.rotation_degrees = Vector3(-52, -28, 0)
+	_moonlight.light_color = Color(0.42, 0.52, 1.0)
+	_moonlight.light_energy = 0.42
+	add_child(_moonlight)
 
 func _build_map_ground() -> void:
 	_add_box(Vector3(0, -0.55, 0), Vector3(MAP_SIZE, 1, MAP_SIZE), Color(0.018, 0.022, 0.045), true)
@@ -444,6 +450,8 @@ func _add_box(pos: Vector3, size: Vector3, color: Color, solid: bool, glowing: b
 
 
 var _city_clock := 0.0
+var _world_environment: WorldEnvironment
+var _moonlight: DirectionalLight3D
 var _cars: Array[Node3D] = []
 var _people: Array[Node3D] = []
 var _signals: Array[MeshInstance3D] = []
@@ -541,11 +549,6 @@ func _build_city_life() -> void:
 
 func _process(delta: float) -> void:
 	_city_clock = fmod(_city_clock + delta * 0.018, TAU)
-	if is_instance_valid(_sun):
-		var daylight := maxf(0.12, 0.5 + 0.5 * sin(_city_clock - PI * 0.5))
-		_sun.rotation_degrees.x = -20.0 - daylight * 65.0
-		_sun.light_energy = 0.12 + daylight * 0.62
-		_sun.light_color = Color(0.42,0.55,1.0).lerp(Color(1.0,0.78,0.52),daylight)
 	for car in _cars:
 		var route: Array = car.get_meta("route")
 		var distance := fposmod(float(car.get_meta("phase")) + _city_clock * 28.0, 400.0)
