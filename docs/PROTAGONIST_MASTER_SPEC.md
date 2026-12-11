@@ -117,7 +117,12 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - Godot resource validation confirmed the LOD0 GLB imports as a PackedScene with 141 non-null MeshInstance3D resources and 19 AnimationPlayer clips.
 - Godot headless project import, GLB resource validation and main-scene smoke validation have passed on the validated build. The headless renderer is not a substitute for visual GPU or phone testing.
 
-### Additional work committed (2026-12-11)\n- Added shader-based procedural micro-surface variation to skin, jacket and cargo fabric materials in `tools/generate_protagonist.py`.\n- Added basic upper/lower lip and chin geometry to improve the face blockout.\n- These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow is triggered by the generator update and must complete successfully before the new GLBs can be considered generated.\n\n### Still outstanding before production-ready acceptance
+### Additional work committed (2026-12-11)
+- Added procedural noise and bump nodes to the Blender skin, jacket and cargo-fabric materials. GLB export compatibility for these procedural nodes has not yet been visually verified; do not assume the exported runtime materials retain this detail.
+- Added upper/lower lip, chin and simple eyelid geometry to improve the face blockout. Lip color is now a separate muted material rather than the bright signal-red material.
+- These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow must complete successfully before the new GLBs can be considered generated.
+
+\n### Still outstanding before production-ready acceptance
 - The current model is procedural primitive-derived geometry with strand-like hair details, not a sculpted photorealistic human face/body.
 - Mesh parts use rigid one-bone weights. Continuous skin deformation and artist-refined skin weights are not complete.
 - Procedural Principled materials now include subtle shader-based skin microdetail and fabric-grain bump variation. This is a lightweight mobile-friendly enhancement, not authored skin pore maps or production PBR texture sets. No authored 2K/4K albedo, normal, roughness atlases or texture-baking pipeline yet.
