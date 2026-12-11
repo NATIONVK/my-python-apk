@@ -122,6 +122,34 @@ def add(o,b): bind(o,b); return o
 add(uv("Head_Face",(0,0,1.68),(.115,.105,.145),skin,32,24),"Head")
 add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
 add(uv("Hair_Front",(0,-.092,1.735),(.105,.035,.055),hair,20,12),"Head")
+# Fine, low-profile hair-card strands add visible strand direction without heavy transparency.
+for strand_index in range(64):
+    x=-.105+(strand_index/63.0)*.21
+    curve_data=bpy.data.curves.new("HairStrandCurve","CURVE")
+    curve_data.dimensions='3D'
+    curve_data.resolution_u=3
+    curve_data.bevel_depth=.0016
+    curve_data.bevel_resolution=1
+    spline=curve_data.splines.new('BEZIER')
+    spline.bezier_points.add(2)
+    points=[
+        (x,-.073,1.805+0.012*(1.0-abs(x)/.105)),
+        (x*.92,-.020,1.833+0.006*(1.0-abs(x)/.105)),
+        (x*.68,.040,1.835-0.008*abs(x)/.105),
+        (x*.42,.088,1.805-0.012*abs(x)/.105)
+    ]
+    for bp,co in zip(spline.bezier_points,points):
+        bp.co=co
+        bp.handle_left_type='AUTO'
+        bp.handle_right_type='AUTO'
+    curve_obj=bpy.data.objects.new("Hair_Strand_%02d"%strand_index,curve_data)
+    bpy.context.collection.objects.link(curve_obj)
+    curve_data.materials.append(hair)
+    bpy.ops.object.select_all(action='DESELECT')
+    curve_obj.select_set(True)
+    bpy.context.view_layer.objects.active=curve_obj
+    bpy.ops.object.convert(target='MESH')
+    add(bpy.context.object,"Head")
 for s,side in [(-1,"L"),(1,"R")]:
     add(uv("Ear_"+side,(s*.116,0,1.67),(.027,.035,.045),skin,16,10),"Head")
     add(uv("Eye_"+side,(s*.044,-.098,1.70),(.022,.012,.012),white,16,10),"Head")
