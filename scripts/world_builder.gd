@@ -235,7 +235,7 @@ func _add_planter(pos: Vector3) -> void:
 	_add_tree(pos + Vector3(0, 0.72, 0), int(absf(pos.x * 13.0 + pos.z * 7.0)))
 
 func _add_tree(pos: Vector3, seed: int) -> void:
-	var variation := float(posmod(seed, 7)) / 6.0
+	var variation := float(abs(seed) % 7) / 6.0
 	var trunk_height := 1.65 + variation * 0.45
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
@@ -251,7 +251,7 @@ func _add_tree(pos: Vector3, seed: int) -> void:
 	add_child(trunk)
 	var leaf_palette := [Color(0.035, 0.20, 0.13), Color(0.045, 0.27, 0.16), Color(0.075, 0.24, 0.12), Color(0.025, 0.16, 0.14)]
 	var foliage := StandardMaterial3D.new()
-	foliage.albedo_color = leaf_palette[posmod(seed, leaf_palette.size())]
+	foliage.albedo_color = leaf_palette[abs(seed) % leaf_palette.size()]
 	foliage.roughness = 0.92
 	var crown_center := pos + Vector3(0, trunk_height + 0.48, 0)
 	for branch_index in range(4):
@@ -264,7 +264,7 @@ func _add_tree(pos: Vector3, seed: int) -> void:
 		branch.mesh = branch_mesh
 		var direction := Vector3(cos(angle), 0.58, sin(angle)).normalized()
 		branch.position = pos + Vector3(0, trunk_height * 0.72, 0) + direction * 0.34
-		branch.look_at(branch.position + direction, Vector3.UP)
+		branch.quaternion = Quaternion(Vector3.UP, direction)
 		branch.material_override = bark
 		add_child(branch)
 		var leaf_cluster := MeshInstance3D.new()
