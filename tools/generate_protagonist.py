@@ -305,3 +305,4 @@ lod0_triangles=sum(sum(max(0,len(poly.vertices)-2) for poly in obj.data.polygons
 print("Generated LOD0/LOD1/LOD2 GLB exports in", OUT)
 print("LOD0 triangles:",lod0_triangles)
 print("Meshes:",len(parts),"Actions:",len(actions),"Bones:",len(arm_data.bones))
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"HP_Protagonist_Source.blend"))
