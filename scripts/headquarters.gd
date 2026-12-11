@@ -5,6 +5,7 @@ const CYAN := Color(0.08, 0.82, 1.0)
 const BLUE := Color(0.025, 0.08, 0.18)
 const PURPLE := Color(0.42, 0.12, 0.92)
 const RED := Color(1.0, 0.08, 0.12)
+const NPC_SCRIPT := preload("res://scripts/hq_npc.gd")
 const HQ_ORIGIN := Vector3(0.0, -18.0, 0.0)
 const WORLD_RETURN := Vector3(0.0, 0.25, 24.0)
 
@@ -88,6 +89,7 @@ func _build_headquarters() -> void:
 	_add_light(HQ_ORIGIN + Vector3(20, 6.8, -12), CYAN, 1.2, 9.0)
 	_add_light(HQ_ORIGIN + Vector3(-20, 6.8, 12), CYAN, 1.0, 9.0)
 	_add_light(HQ_ORIGIN + Vector3(20, 6.8, 12), PURPLE, 1.0, 9.0)
+	_build_npcs()
 
 func _add_station(id: String, title: String, description: String, position: Vector3, color: Color) -> void:
 	_stations.append({"id": id, "title": title, "description": description, "position": position, "color": color})
@@ -155,6 +157,9 @@ func _interact(id: String) -> void:
 	if id == "world_entry":
 		_move_player(HQ_ORIGIN + Vector3(0, 0.2, 8))
 		return
+	if id.begins_with("npc_"):
+		_open_npc_dialogue(id)
+		return
 	var station: Dictionary = {}
 	for item in _stations:
 		if item.id == id:
@@ -163,6 +168,99 @@ func _interact(id: String) -> void:
 	if station.is_empty():
 		return
 	_open_panel(station)
+
+func _build_npcs() -> void:
+	_spawn_npc("SECURITY OFFICER", Vector3(-5.0, -17.8, 5.0), [
+		Vector3(-5.0, -17.8, 5.0), Vector3(5.0, -17.8, 5.0),
+		Vector3(5.0, -17.8, 13.0), Vector3(-5.0, -17.8, 13.0)
+	], Color(0.22, 0.42, 0.72), "npc_security")
+	_spawn_npc("MISSION COORDINATOR", Vector3(-20.0, -17.8, -7.0), [], Color(0.12, 0.68, 0.78), "npc_coordinator")
+	_spawn_npc("SYSTEMS ENGINEER", Vector3(20.0, -17.8, 5.0), [], Color(0.82, 0.42, 0.16), "npc_engineer")
+	_spawn_npc("NETWORK OPERATOR", Vector3(-20.0, -17.8, 15.0), [], Color(0.42, 0.3, 0.82), "npc_operator")
+
+func _spawn_npc(label: String, start: Vector3, patrol: Array[Vector3], uniform_color: Color, station_id: String) -> void:
+	var npc := CharacterBody3D.new()
+	npc.name = label.replace(" ", "")
+	npc.set_script(NPC_SCRIPT)
+	npc.set("patrol_points", patrol)
+	npc.set("move_speed", 1.05 if station_id == "npc_security" else 0.0)
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.8
+	collision.shape = capsule
+	collision.position.y = 0.9
+	npc.add_child(collision)
+	var visual := Node3D.new()
+	visual.name = "VisualRoot"
+	npc.add_child(visual)
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.32
+	body_mesh.height = 1.35
+	body.mesh = body_mesh
+	body.position.y = 0.98
+	body.material_override = _npc_material(uniform_color)
+	visual.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	head.position.y = 1.82
+	head.material_override = _npc_material(Color(0.55, 0.39, 0.3))
+	visual.add_child(head)
+	var visor := MeshInstance3D.new()
+	var visor_mesh := BoxMesh.new()
+	visor_mesh.size = Vector3(0.34, 0.09, 0.12)
+	visor.mesh = visor_mesh
+	visor.position = Vector3(0, 1.86, -0.19)
+	visor.material_override = _npc_material(CYAN, true)
+	visual.add_child(visor)
+	npc.position = start
+	add_child(npc)
+	_add_station(station_id, label, _npc_description(station_id), start, uniform_color)
+
+func _npc_material(color: Color, emissive: bool = false) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.68
+	if emissive:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 0.8
+	return material
+
+func _npc_description(id: String) -> String:
+	match id:
+		"npc_security":
+			return "Security patrol. The officer monitors the elevator corridor and can explain headquarters access protocols."
+		"npc_coordinator":
+			return "Mission coordinator. Ask about operation readiness and current intelligence."
+		"npc_engineer":
+			return "Systems engineer. Ask about vehicle bay maintenance and facility power."
+		"npc_operator":
+			return "Network operator. Ask about terminal access and cyber operations."
+	return "Headquarters personnel."
+
+func _open_npc_dialogue(id: String) -> void:
+	var station := {}
+	for item in _stations:
+		if item.id == id:
+			station = item
+			break
+	if station.is_empty():
+		return
+	_open_panel(station)
+	match id:
+		"npc_security":
+			panel_body.text = "OFFICER: Elevator access is restricted during active alerts. Keep your mission credentials ready."
+		"npc_coordinator":
+			panel_body.text = "COORDINATOR: Review the Command Center briefings before deploying. Current operation: " + active_operation
+		"npc_engineer":
+			panel_body.text = "ENGINEER: The vehicle bay interface is online, but vehicle deployment hardware is not connected yet."
+		"npc_operator":
+			panel_body.text = "OPERATOR: Training terminals are available. Complete the local logic exercise before attempting advanced simulations."
 
 func _open_panel(station: Dictionary) -> void:
 	panel_title.text = str(station.title)
