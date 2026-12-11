@@ -129,14 +129,19 @@ Acceptance requires opening the exported asset in Godot, checking skeleton and a
 - These are incremental procedural improvements only. They do not convert the model into a photorealistic sculpt or replace authored texture maps, facial rigging, deformation weights or animation polish. The asset workflow must complete successfully before the new GLBs can be considered generated.
 
 
+
+- Added Blender facial control bones (jaw, left/right eyes and eyelids) plus initial jaw-open and left/right blink shape keys on the dense head shell. These are early deformation controls, not a complete facial rig or anatomically retopologized face.
+- Added automated pose-deformation checks that rotate shoulder, elbow, hip and knee controls, evaluate the skinned body through Blender's dependency graph, and require affected vertices to move. Passing this structural test does not establish visually correct deformation; inspect posed silhouettes and pinching in Blender.
+- Manual artistic Weight Paint remains outstanding. Current automated weights are transferred and normalized procedurally; no human artist has painted or visually approved them.
+
 ### Still outstanding before production-ready acceptance
 - The current model is procedural primitive-derived geometry with strand-like hair details, not a sculpted photorealistic human face/body.
 - Mesh parts use rigid one-bone weights. Continuous skin deformation and artist-refined skin weights are not complete.
 - Procedural Principled materials now include subtle shader-based skin microdetail and fabric-grain bump variation. This is a lightweight mobile-friendly enhancement, not authored skin pore maps or production PBR texture sets. No authored 2K/4K albedo, normal, roughness atlases or texture-baking pipeline yet.
-- No facial blendshapes, eyelid/eye-direction rig or polished facial expressions.
+- Initial jaw/eye/eyelid control bones and three basic facial shape keys are present, but a complete facial rig, anatomical facial edge-loop retopology, eye-direction controls and polished expressions are not complete.
 - Animation clips are procedural keyed poses, not motion-captured or animator-polished. Every action requires visual review and refinement.
 - Runtime LOD switching is implemented: LOD0 is selected within 18 m of the active camera, LOD1 from 18–42 m and LOD2 beyond 42 m. Visual transition quality and real-device performance still need review.
-- Hand/foot IK, foot placement, stair traversal, slope edge cases and root-motion policy need further work.
+- Hand/foot IK, foot placement, stair traversal, slope edge cases and root-motion policy need further work. Manual weight painting and visual pose approval for shoulder, elbow, hip and knee remain outstanding.
 - First-person arms are now supplied as a separate viewmodel. Their screen placement, clipping, weapon/interaction poses and visual polish still need device QA.
 - No Unreal Engine retargeting profile or FBX source export yet; the editable Blender `.blend` source and Godot GLB exports are the current asset pipeline.
 - No real Android device or Windows gameplay/performance QA has been performed.
