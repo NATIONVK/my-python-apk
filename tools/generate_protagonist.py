@@ -182,7 +182,7 @@ for s,side in [(-1,"L"),(1,"R")]:
     add(cube("Brow_"+side,(s*.044,-.103,1.724),(.045,.014,.009),hair,.006),"Head")
 add(uv("Nose",(0,-.112,1.67),(.022,.035,.038),skin,16,10),"Head")
 add(uv("Upper_Lip",(0,-.107,1.635),(.038,.012,.010),lip,20,10),"Head")
-add(uv("Lower_Lip",(0,-.106,1.621),(.032,.011,.010),skin,20,10),"Head")
+add(uv("Lower_Lip",(0,-.106,1.621),(.032,.011,.010),lip,20,10),"Head")
 add(uv("Chin",(0,-.084,1.608),(.052,.025,.025),skin,20,12),"Head")
 add(cube("Earpiece",( -.145,.0,1.67),(.035,.045,.045),metal,.01),"Head")
 add(capsule("Neck_Mesh",(0,0,1.48),(0,0,1.61),.065,skin),"Neck")
@@ -288,6 +288,26 @@ actions.append(action("HP_Sit",(1,12,24),{"LeftUpLeg":[(1,(0,0,0)),(12,(1.15,0,0
 actions.append(action("HP_Interact",(1,12,24),{"LeftArm":[(1,(0,0,0)),(12,(-1.15,0,0)),(24,(0,0,0))],"LeftForeArm":[(1,(0,0,0)),(12,(-.55,0,0)),(24,(0,0,0))]}))
 actions.append(action("HP_Damage",(1,5,12),{"Spine":[(1,(0,0,0)),(5,(.45,0,0)),(12,(0,0,0))],"Head":[(1,(0,0,0)),(5,(.2,0,0)),(12,(0,0,0))]}))
 actions.append(action("HP_Death",(1,12,30),{"Spine":[(1,(0,0,0)),(12,(1.2,0,0)),(30,(1.55,0,0))],"LeftUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))],"RightUpLeg":[(1,(0,0,0)),(12,(.6,0,0)),(30,(1.2,0,0))]}))
+
+# Fail the asset build early if a required clip or humanoid control bone is missing.
+required_clips = {
+    "HP_Idle", "HP_Walk", "HP_Run", "HP_Sprint", "HP_Crouch_Walk",
+    "HP_Sneak", "HP_Jump", "HP_Fall", "HP_Landing", "HP_Turn_Left",
+    "HP_Turn_Right", "HP_Move_Backward", "HP_Strafe_Left",
+    "HP_Strafe_Right", "HP_Climb", "HP_Sit", "HP_Interact",
+    "HP_Damage", "HP_Death",
+}
+generated_clips = {act.name for act in actions}
+missing_clips = required_clips - generated_clips
+if missing_clips:
+    raise RuntimeError("Missing required protagonist animation clips: " + ", ".join(sorted(missing_clips)))
+
+required_bones = {"Hips", "Spine", "Spine1", "Neck", "Head",
+                  "LeftHand", "RightHand", "LeftFoot", "RightFoot"}
+missing_bones = required_bones - {bone.name for bone in arm_data.bones}
+if missing_bones:
+    raise RuntimeError("Missing required humanoid bones: " + ", ".join(sorted(missing_bones)))
+
 
 # Export base model and all named clips. Blender GLB exporter writes skinning and actions.
 scene.frame_start=1; scene.frame_end=32
