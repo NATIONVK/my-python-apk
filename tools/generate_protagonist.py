@@ -161,6 +161,8 @@ for s,side in [(-1,"L"),(1,"R")]:
 def action(name, frames, poses):
     bpy.context.scene.frame_start=frames[0]; bpy.context.scene.frame_end=frames[-1]
     bpy.context.view_layer.objects.active=arm
+    arm.animation_data_create()
+    arm.animation_data.action=bpy.data.actions.new(name)
     bpy.ops.object.mode_set(mode='POSE')
     for bone_name, keys in poses.items():
         pb=arm.pose.bones.get(bone_name)
@@ -171,7 +173,6 @@ def action(name, frames, poses):
             pb.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone_name)
     bpy.ops.object.mode_set(mode='OBJECT')
     act=arm.animation_data.action
-    act.name=name
     for fc in act.fcurves:
         for kp in fc.keyframe_points: kp.interpolation='BEZIER'
     return act
