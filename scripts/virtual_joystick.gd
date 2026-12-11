@@ -31,7 +31,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _update_value(screen_position: Vector2) -> void:
 	var center := size * 0.5
-	var local_position := to_local(screen_position)
+	var local_position: Vector2 = get_global_transform_with_canvas().affine_inverse() * screen_position
 	var radius := minf(size.x, size.y) * 0.42
 	var offset := local_position - center
 	if offset.length() > radius:
