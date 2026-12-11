@@ -59,3 +59,17 @@ Still outstanding for the full requested acceptance target:
 - Runtime graphics settings UI and device capability benchmarking.
 
 Validation remains pending: no Godot import, scene smoke test, Android APK build, device FPS/memory test, or before/after screenshot has been executed for these latest commits.
+
+
+## Expanded procedural realism pass
+
+The latest graphics pass adds `scripts/world_graphics_overhaul.gd`, integrated into the existing world-builder sequence after the original city and landmark geometry is created.
+
+- Batches facade window instances with deterministic warm/cool occupancy variation across the existing regular buildings.
+- Adds non-colliding rooftop HVAC housings, vent fins and antenna silhouettes.
+- Adds a compact MultiMesh park grass-blade layer while leaving the existing park cross-paths and pool clear.
+- Adds segmented decorative stone/metal detail along the existing waterfront edges.
+- Uses shared materials and MultiMesh batching for repeated visual details to reduce per-object draw-call overhead.
+- Does not move existing buildings, roads, player spawn, park boundaries, water corridor, collision shapes or navigation geometry.
+
+This remains a procedural stylized-realism pass, not photogrammetry or a finished AAA asset pack. It does not yet provide authored albedo/normal/roughness/metallic texture maps, terrain sculpting, real-time weather, volumetric clouds, reflection probes, or verified device-side LOD and occlusion. Visual quality and frame-time impact must be checked on target Android hardware before raising the default quality profile.
