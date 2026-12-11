@@ -141,6 +141,111 @@ def bind(o, bone):
 
 def add(o,b): bind(o,b); return o
 
+def weighted_mesh(name, vertices, faces, per_vertex_weights, material):
+    mesh=bpy.data.meshes.new(name+"_Mesh")
+    mesh.from_pydata(vertices,[],faces)
+    mesh.materials.append(material)
+    mesh.update()
+    obj=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.parent=arm
+    group_names=sorted({bone for weights in per_vertex_weights for bone,weight in weights.items() if weight>0.0001})
+    groups={bone:obj.vertex_groups.new(name=bone) for bone in group_names}
+    for index,weights in enumerate(per_vertex_weights):
+        total=sum(max(0.0,value) for value in weights.values())
+        if total<=0:
+            raise RuntimeError("Generated vertex has no skin weights: "+name)
+        for bone,value in weights.items():
+            if value>0.0001:
+                groups[bone].add([index],max(0.0,value)/total,'REPLACE')
+    modifier=obj.modifiers.new("HP_Armature","ARMATURE")
+    modifier.object=arm
+    parts.append(obj)
+    return obj
+
+def build_weighted_tube(name, points, radii, bone_names, material, sides=12):
+    verts=[]; faces=[]; weights=[]
+    for ring_index,point in enumerate(points):
+        center=Vector(point)
+        tangent=(Vector(points[min(ring_index+1,len(points)-1)])-
+                 Vector(points[max(0,ring_index-1)])).normalized()
+        axis_a=tangent.cross(Vector((0,1,0)))
+        if axis_a.length<0.001: axis_a=tangent.cross(Vector((1,0,0)))
+        axis_a.normalize()
+        axis_b=tangent.cross(axis_a).normalized()
+        for side_index in range(sides):
+            angle=2.0*math.pi*side_index/sides
+            pos=center+radii[ring_index]*(math.cos(angle)*axis_a+math.sin(angle)*axis_b)
+            verts.append(tuple(pos))
+            weights.append({bone_names[ring_index]:1.0})
+    for ring_index in range(len(points)-1):
+        for side_index in range(sides):
+            a=ring_index*sides+side_index
+            b=ring_index*sides+(side_index+1)%sides
+            faces.append((a,b,b+sides,a+sides))
+    faces.append(tuple(range(sides-1,-1,-1)))
+    faces.append(tuple((len(points)-1)*sides+i for i in range(sides)))
+    return weighted_mesh(name,verts,faces,weights,material)
+
+def build_weighted_torso():
+    # One continuous ring-built skin surface from pelvis through neck.
+    rings=[
+      (0.91,.155,.105,"Hips"),(1.00,.205,.115,"Hips"),
+      (1.08,.205,.112,"Spine"),(1.20,.190,.108,"Spine"),
+      (1.31,.205,.118,"Spine1"),(1.40,.190,.105,"Spine1"),
+      (1.48,.070,.065,"Neck")]
+    verts=[]; faces=[]; weights=[]; sides=24
+    for z,rx,ry,bone in rings:
+        for j in range(sides):
+            angle=2*math.pi*j/sides
+            verts.append((rx*math.cos(angle),ry*math.sin(angle),z))
+            weights.append({bone:1.0})
+    for r in range(len(rings)-1):
+        for j in range(sides):
+            a=r*sides+j; b=r*sides+(j+1)%sides
+            faces.append((a,b,b+sides,a+sides))
+    faces.extend([tuple(range(sides-1,-1,-1)),
+                  tuple((len(rings)-1)*sides+j for j in range(sides))])
+    return weighted_mesh("HP_Connected_Torso_Base",verts,faces,weights,skin)
+
+def build_anatomy_base():
+    build_weighted_torso()
+    for sign,side in [(-1,"Left"),(1,"Right")]:
+        # Continuous tapered upper/lower arm surface with a shared elbow transition.
+        arm_points=[(sign*.205,0,1.425),(sign*.265,0,1.405),
+                    (sign*.305,0,1.28),(sign*.315,0,1.14),
+                    (sign*.315,0,1.02),(sign*.315,0,.91)]
+        build_weighted_tube("HP_"+side+"_Arm_Skin",arm_points,
+          [.065,.073,.061,.052,.043,.035],
+          [side+"Shoulder",side+"Arm",side+"Arm",side+"ForeArm",side+"ForeArm",side+"Hand"],skin)
+        # Continuous thigh-to-ankle base with explicit knee ring.
+        leg_points=[(sign*.14,0,.94),(sign*.14,0,.80),
+                    (sign*.14,0,.66),(sign*.14,0,.53),
+                    (sign*.14,0,.39),(sign*.14,0,.24),(sign*.14,0,.13)]
+        build_weighted_tube("HP_"+side+"_Leg_Skin",leg_points,
+          [.085,.092,.078,.069,.061,.050,.040],
+          [side+"UpLeg",side+"UpLeg",side+"UpLeg",side+"Leg",side+"Leg",side+"Leg",side+"Foot"],skin)
+        # Palm and five individually weighted finger chains, including all segments.
+        palm=uv("HP_"+side+"_Palm_Base",(sign*.315,-.012,.82),(.052,.027,.068),skin,20,12)
+        bind(palm,side+"Hand")
+        for finger,xoff,count in finger_defs:
+            x=sign*.315+sign*xoff
+            finger_points=[]
+            finger_bones=[]
+            for seg in range(1,count+1):
+                finger_points.append((x,-.025,.82-seg*.022))
+                finger_bones.append(side+finger+str(seg))
+            if len(finger_points)>=2:
+                points=[(x,-.02,.82)]+finger_points
+                names=[side+"Hand"]+finger_bones
+                build_weighted_tube("HP_"+side+"_"+finger+"_Skin",points,
+                  [.010]+[.009]*(len(points)-1),names,skin,sides=8)
+    # Smooth quad-dominant head shell with denser facial rings; facial features remain separate details.
+    head=uv("HP_Realistic_Face_Topology",(0,0,1.68),(.112,.102,.142),skin,48,32)
+    bind(head,"Head")
+    for poly in head.data.polygons: poly.use_smooth=True
+
+
 def validate_mesh_bindings(mesh_objects):
     known_bones = {bone.name for bone in arm_data.bones}
     for obj in mesh_objects:
@@ -174,6 +279,7 @@ def validate_mesh_bindings(mesh_objects):
                 )
 
 # Core body and clothing layers
+build_anatomy_base()
 add(uv("Head_Face",(0,0,1.68),(.115,.105,.145),skin,32,24),"Head")
 add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
 add(uv("Hair_Front",(0,-.092,1.735),(.105,.035,.055),hair,20,12),"Head")
