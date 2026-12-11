@@ -1,145 +1,200 @@
 extends Node3D
-## Lightweight articulated cyberpunk protagonist built from reusable primitive meshes.
-## This is an in-engine prototype asset; replace with a sculpted/retopologized model later.
+## Interim bone-driven protagonist blockout.
+## Uses a real Skeleton3D hierarchy and BoneAttachment3D rigid segments.
+## Production skinned topology, facial blendshapes and authored motion clips remain future asset work.
 
-var arm_l: Node3D
-var arm_r: Node3D
-var leg_l: Node3D
-var leg_r: Node3D
-var head: Node3D
-var jacket_mat: StandardMaterial3D
-var neon_mat: StandardMaterial3D
+var skeleton: Skeleton3D
+var bone_ids: Dictionary = {}
+var attachments: Dictionary = {}
+var phase := 0.0
+var crouched_visual := false
 
 func _ready() -> void:
-	_build_character()
+	_build_skeleton()
+	_build_attached_meshes()
 
-func _mat(color: Color, roughness := 0.72, metallic := 0.0, emission := Color.BLACK) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	m.metallic = metallic
-	if emission != Color.BLACK:
-		m.emission_enabled = true
-		m.emission = emission
-		m.emission_energy_multiplier = 1.4
-	return m
+func _material(color: Color, roughness: float = 0.72, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
 
-func _capsule(parent: Node3D, node_name: String, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
+func _add_bone(bone_name: String, parent_name: String, local_position: Vector3) -> void:
+	var index := skeleton.add_bone(bone_name)
+	bone_ids[bone_name] = index
+	if not parent_name.is_empty():
+		skeleton.set_bone_parent(index, int(bone_ids[parent_name]))
+	skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, local_position))
+
+func _build_skeleton() -> void:
+	skeleton = Skeleton3D.new()
+	skeleton.name = "Skeleton3D"
+	add_child(skeleton)
+	_add_bone("Root", "", Vector3.ZERO)
+	_add_bone("Pelvis", "Root", Vector3(0, 0.91, 0))
+	_add_bone("Spine", "Pelvis", Vector3(0, 0.16, 0))
+	_add_bone("Chest", "Spine", Vector3(0, 0.24, 0))
+	_add_bone("Neck", "Chest", Vector3(0, 0.25, 0))
+	_add_bone("Head", "Neck", Vector3(0, 0.13, 0))
+	for side in ["L", "R"]:
+		var sign := -1.0 if side == "L" else 1.0
+		_add_bone("Clavicle_" + side, "Chest", Vector3(sign * 0.17, 0.13, 0))
+		_add_bone("UpperArm_" + side, "Clavicle_" + side, Vector3(sign * 0.10, 0, 0))
+		_add_bone("LowerArm_" + side, "UpperArm_" + side, Vector3(0, -0.30, 0))
+		_add_bone("Hand_" + side, "LowerArm_" + side, Vector3(0, -0.27, 0))
+		for finger in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+			var x := 0.0
+			match finger:
+				"Thumb": x = sign * 0.075
+				"Index": x = sign * 0.045
+				"Middle": x = sign * 0.015
+				"Ring": x = -sign * 0.015
+				"Pinky": x = -sign * 0.045
+			_add_bone(finger + "_" + side, "Hand_" + side, Vector3(x, -0.065, -0.005))
+		_add_bone("Thigh_" + side, "Pelvis", Vector3(sign * 0.13, -0.08, 0))
+		_add_bone("Calf_" + side, "Thigh_" + side, Vector3(0, -0.40, 0))
+		_add_bone("Foot_" + side, "Calf_" + side, Vector3(0, -0.39, -0.015))
+
+func _attachment(bone_name: String) -> BoneAttachment3D:
+	var node := BoneAttachment3D.new()
+	node.name = "Attach_" + bone_name
+	node.bone_name = bone_name
+	skeleton.add_child(node)
+	attachments[bone_name] = node
+	return node
+
+func _capsule(parent: Node3D, node_name: String, radius: float, height: float, local_pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
-	mi.mesh = mesh
-	mi.position = pos
-	mi.material_override = material
-	parent.add_child(mi)
-	return mi
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	instance.mesh = mesh
+	instance.position = local_pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
 
-func _sphere(parent: Node3D, node_name: String, radius: float, pos: Vector3, material: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
+func _box(parent: Node3D, node_name: String, size: Vector3, local_pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = local_pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _sphere(parent: Node3D, node_name: String, radius: float, local_pos: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
 	mesh.radial_segments = 16
 	mesh.rings = 10
-	mi.mesh = mesh
-	mi.position = pos
-	mi.material_override = material
-	parent.add_child(mi)
-	return mi
+	instance.mesh = mesh
+	instance.position = local_pos
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
 
-func _box(parent: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mi.mesh = mesh
-	mi.position = pos
-	mi.material_override = material
-	parent.add_child(mi)
-	return mi
+func _build_attached_meshes() -> void:
+	var skin := _material(Color(0.48, 0.29, 0.20), 0.66)
+	var hair := _material(Color(0.018, 0.014, 0.02), 0.9)
+	var jacket := _material(Color(0.018, 0.025, 0.038), 0.78)
+	var shirt := _material(Color(0.11, 0.12, 0.15), 0.88)
+	var pants := _material(Color(0.035, 0.043, 0.055), 0.9)
+	var rubber := _material(Color(0.012, 0.016, 0.022), 0.62)
+	var red := _material(Color(0.48, 0.018, 0.035), 0.58)
+	var metal := _material(Color(0.18, 0.21, 0.25), 0.35, 0.72)
+	var eye_white := _material(Color(0.78, 0.82, 0.84), 0.28)
+	var iris := _material(Color(0.12, 0.34, 0.42), 0.25, 0.05)
 
-func _build_character() -> void:
-	var skin := _mat(Color(0.72, 0.48, 0.35), 0.62)
-	var hair_mat := _mat(Color(0.035, 0.025, 0.03), 0.82)
-	jacket_mat = _mat(Color(0.025, 0.035, 0.055), 0.48, 0.12)
-	var red := _mat(Color(0.72, 0.035, 0.07), 0.5, 0.08)
-	var pants := _mat(Color(0.055, 0.065, 0.085), 0.82)
-	var shoe := _mat(Color(0.025, 0.03, 0.045), 0.38, 0.18)
-	var white := _mat(Color(0.78, 0.82, 0.88), 0.45)
-	neon_mat = _mat(Color(0.02, 0.72, 1.0), 0.3, 0.25, Color(0.02, 0.42, 0.95))
-	var dark_red := _mat(Color(0.24, 0.018, 0.035), 0.65)
+	var pelvis := _attachment("Pelvis")
+	_capsule(pelvis, "CargoWaist", 0.22, 0.30, Vector3(0, -0.015, 0), pants)
+	_box(pelvis, "UtilityBelt", Vector3(0.43, 0.055, 0.27), Vector3(0, 0.08, -0.01), rubber)
+	_box(pelvis, "BeltBuckle", Vector3(0.075, 0.06, 0.035), Vector3(0, 0.08, -0.15), metal)
 
-	# Legs: separate hip pivots allow a simple walk/run cycle.
-	leg_l = Node3D.new()
-	leg_l.name = "LeftLeg"
-	leg_l.position = Vector3(-0.16, 0.86, 0)
-	add_child(leg_l)
-	_capsule(leg_l, "LeftTrouser", 0.13, 0.72, Vector3(0, -0.34, 0), pants)
-	_capsule(leg_l, "LeftShin", 0.105, 0.52, Vector3(0, -0.68, 0), pants)
-	_box(leg_l, "LeftBoot", Vector3(0.22, 0.13, 0.36), Vector3(0, -0.79, -0.075), shoe)
-	_box(leg_l, "LeftSole", Vector3(0.225, 0.035, 0.365), Vector3(0, -0.855, -0.075), white)
+	var spine := _attachment("Spine")
+	_capsule(spine, "InnerShirt", 0.245, 0.55, Vector3(0, 0.16, 0), shirt)
+	_capsule(spine, "JacketBody", 0.285, 0.58, Vector3(0, 0.16, 0.015), jacket)
+	_box(spine, "FrontZip", Vector3(0.014, 0.43, 0.018), Vector3(0, 0.15, -0.282), red)
+	_box(spine, "ChestUtilityPocket", Vector3(0.12, 0.13, 0.025), Vector3(-0.16, 0.22, -0.25), rubber)
+	_box(spine, "PocketFlap", Vector3(0.13, 0.025, 0.03), Vector3(-0.16, 0.29, -0.26), red)
 
-	leg_r = Node3D.new()
-	leg_r.name = "RightLeg"
-	leg_r.position = Vector3(0.16, 0.86, 0)
-	add_child(leg_r)
-	_capsule(leg_r, "RightTrouser", 0.13, 0.72, Vector3(0, -0.34, 0), pants)
-	_capsule(leg_r, "RightShin", 0.105, 0.52, Vector3(0, -0.68, 0), pants)
-	_box(leg_r, "RightBoot", Vector3(0.22, 0.13, 0.36), Vector3(0, -0.79, -0.075), shoe)
-	_box(leg_r, "RightSole", Vector3(0.225, 0.035, 0.365), Vector3(0, -0.855, -0.075), white)
+	var chest := _attachment("Chest")
+	_capsule(chest, "UpperJacket", 0.26, 0.34, Vector3(0, 0.05, 0), jacket)
+	_box(chest, "BackpackMain", Vector3(0.34, 0.38, 0.16), Vector3(0, 0.04, 0.22), rubber)
+	_box(chest, "BackpackTop", Vector3(0.28, 0.10, 0.17), Vector3(0, 0.25, 0.22), jacket)
+	_box(chest, "BackpackAccent", Vector3(0.20, 0.018, 0.012), Vector3(0, 0.05, 0.31), red)
 
-	# Torso, jacket panels and back insignia.
-	_capsule(self, "JacketTorso", 0.31, 0.82, Vector3(0, 1.27, 0), jacket_mat)
-	_capsule(self, "Hood", 0.22, 0.38, Vector3(0, 1.67, 0.13), dark_red)
-	_box(self, "RedFrontZip", Vector3(0.018, 0.56, 0.018), Vector3(0, 1.28, -0.306), red)
-	_box(self, "BackTechPanel", Vector3(0.34, 0.28, 0.025), Vector3(0, 1.28, 0.305), dark_red)
-	_box(self, "BackNeonMark", Vector3(0.19, 0.025, 0.012), Vector3(0, 1.31, 0.323), neon_mat)
-	_box(self, "LeftChestStripe", Vector3(0.055, 0.24, 0.018), Vector3(-0.22, 1.34, -0.27), red)
-	_box(self, "RightChestStripe", Vector3(0.055, 0.24, 0.018), Vector3(0.22, 1.34, -0.27), red)
+	var neck := _attachment("Neck")
+	_capsule(neck, "NeckMesh", 0.075, 0.19, Vector3(0, 0.02, 0), skin)
 
-	# Neck and head.
-	_capsule(self, "Neck", 0.085, 0.2, Vector3(0, 1.73, 0), skin)
-	head = Node3D.new()
-	head.name = "Head"
-	head.position = Vector3(0, 1.91, -0.015)
-	add_child(head)
-	_sphere(head, "Face", 0.19, Vector3.ZERO, skin)
-	_sphere(head, "HairCap", 0.195, Vector3(0, 0.105, 0.025), hair_mat)
-	_sphere(head, "HairFringe", 0.12, Vector3(0, 0.105, -0.125), hair_mat)
-	_sphere(head, "LeftEye", 0.022, Vector3(-0.073, 0.018, -0.178), white)
-	_sphere(head, "RightEye", 0.022, Vector3(0.073, 0.018, -0.178), white)
-	_sphere(head, "LeftPupil", 0.010, Vector3(-0.073, 0.018, -0.197), hair_mat)
-	_sphere(head, "RightPupil", 0.010, Vector3(0.073, 0.018, -0.197), hair_mat)
-	_sphere(head, "Nose", 0.028, Vector3(0, -0.035, -0.19), skin)
+	var head := _attachment("Head")
+	_sphere(head, "FaceMesh", 0.145, Vector3(0, 0.025, 0), skin)
+	_sphere(head, "HairCap", 0.151, Vector3(0, 0.105, 0.025), hair)
+	_sphere(head, "HairFringe", 0.105, Vector3(0, 0.085, -0.095), hair)
+	_sphere(head, "Ear_L", 0.032, Vector3(-0.145, 0.015, 0), skin)
+	_sphere(head, "Ear_R", 0.032, Vector3(0.145, 0.015, 0), skin)
+	for side in [-1.0, 1.0]:
+		_sphere(head, "EyeWhite_" + str(side), 0.018, Vector3(side * 0.052, 0.035, -0.132), eye_white)
+		_sphere(head, "Iris_" + str(side), 0.009, Vector3(side * 0.052, 0.035, -0.148), iris)
+		_box(head, "Brow_" + str(side), Vector3(0.045, 0.009, 0.012), Vector3(side * 0.052, 0.065, -0.132), hair)
+	_sphere(head, "Nose", 0.022, Vector3(0, -0.005, -0.14), skin)
+	_box(head, "Earpiece", Vector3(0.035, 0.045, 0.04), Vector3(-0.16, 0.015, 0.01), metal)
 
-	# Articulated arms with forearms and hands.
-	arm_l = _make_arm("LeftArm", -1, skin, jacket_mat, red)
-	arm_r = _make_arm("RightArm", 1, skin, jacket_mat, red)
+	for side in ["L", "R"]:
+		var sign := -1.0 if side == "L" else 1.0
+		var thigh := _attachment("Thigh_" + side)
+		_capsule(thigh, "CargoThigh_" + side, 0.115, 0.44, Vector3(0, -0.20, 0), pants)
+		_box(thigh, "CargoPocket_" + side, Vector3(0.17, 0.13, 0.035), Vector3(sign * 0.045, -0.18, -0.10), rubber)
+		var calf := _attachment("Calf_" + side)
+		_capsule(calf, "LowerLeg_" + side, 0.09, 0.43, Vector3(0, -0.20, 0), pants)
+		_box(calf, "KneePad_" + side, Vector3(0.16, 0.14, 0.045), Vector3(0, -0.045, -0.085), rubber)
+		var foot := _attachment("Foot_" + side)
+		_box(foot, "TacticalBoot_" + side, Vector3(0.16, 0.13, 0.29), Vector3(0, -0.035, -0.075), rubber)
+		_box(foot, "BootSole_" + side, Vector3(0.165, 0.025, 0.30), Vector3(0, -0.105, -0.075), metal)
 
-func _make_arm(node_name: String, side: float, skin: Material, jacket: Material, accent: Material) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.name = node_name
-	pivot.position = Vector3(side * 0.34, 1.55, 0)
-	add_child(pivot)
-	_capsule(pivot, "Sleeve", 0.115, 0.62, Vector3(0, -0.29, 0), jacket)
-	_capsule(pivot, "Forearm", 0.095, 0.43, Vector3(0, -0.72, 0), jacket)
-	_capsule(pivot, "Cuff", 0.099, 0.12, Vector3(0, -0.86, 0), accent)
-	_sphere(pivot, "Hand", 0.085, Vector3(0, -0.96, -0.005), skin)
-	_box(pivot, "SleeveStripe", Vector3(0.025, 0.2, 0.14), Vector3(side * -0.075, -0.3, -0.04), accent)
-	return pivot
+		var upper := _attachment("UpperArm_" + side)
+		_capsule(upper, "JacketSleeve_" + side, 0.092, 0.36, Vector3(0, -0.16, 0), jacket)
+		_box(upper, "SleevePatch_" + side, Vector3(0.09, 0.07, 0.025), Vector3(sign * -0.075, -0.14, -0.06), red)
+		var lower := _attachment("LowerArm_" + side)
+		_capsule(lower, "ForearmSleeve_" + side, 0.078, 0.34, Vector3(0, -0.15, 0), jacket)
+		_box(lower, "WristWatch_" + side, Vector3(0.075, 0.045, 0.09), Vector3(0, -0.29, -0.005), metal)
+		var hand := _attachment("Hand_" + side)
+		_sphere(hand, "TacticalGlove_" + side, 0.065, Vector3(0, -0.025, -0.01), rubber)
+		for finger in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+			var finger_attach := _attachment(finger + "_" + side)
+			_capsule(finger_attach, finger + "Glove_" + side, 0.014, 0.075, Vector3(0, -0.035, 0), rubber)
 
-func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001
-	var intensity := clamp(speed_ratio, 0.0, 1.5) if moving else 0.0
-	var frequency := 10.5 if sprinting else 7.0
-	var swing := sin(t * frequency) * 0.62 * intensity
-	leg_l.rotation.x = swing
-	leg_r.rotation.x = -swing
-	arm_l.rotation.x = -swing * 0.72
-	arm_r.rotation.x = swing * 0.72
-	rotation.y = rotation.y
-	position.y = sin(t * (frequency * 2.0)) * 0.025 * intensity
-	head.rotation.x = sin(t * 1.3) * 0.018
+func _set_rotation(bone_name: String, axis: Vector3, angle: float) -> void:
+	skeleton.set_bone_pose_rotation(int(bone_ids[bone_name]), Quaternion(axis, angle))
+
+func animate_locomotion(speed_ratio: float, moving: bool, sprinting: bool, delta: float, vertical_speed: float = 0.0, grounded: bool = true, crouching: bool = false) -> void:
+	phase += delta * (10.5 if sprinting else 7.2)
+	var blend := clamp(speed_ratio, 0.0, 1.25) if moving else 0.0
+	var stride := sin(phase) * 0.58 * blend
+	var crouch_amount := 1.0 if crouching else 0.0
+	var air_amount := 1.0 if not grounded else 0.0
+
+	for side in ["L", "R"]:
+		var sign := -1.0 if side == "L" else 1.0
+		var leg_swing := stride * sign
+		_set_rotation("Thigh_" + side, Vector3.RIGHT, leg_swing - crouch_amount * 0.62)
+		_set_rotation("Calf_" + side, Vector3.RIGHT, maxf(0.0, -leg_swing) * 0.75 + crouch_amount * 1.05)
+		_set_rotation("Foot_" + side, Vector3.RIGHT, -crouch_amount * 0.35 - air_amount * 0.12)
+		_set_rotation("UpperArm_" + side, Vector3.RIGHT, -stride * sign * 0.78 - crouch_amount * 0.18)
+		_set_rotation("LowerArm_" + side, Vector3.RIGHT, -0.12 - crouch_amount * 0.45)
+		_set_rotation("Hand_" + side, Vector3.RIGHT, 0.05 * sin(phase + sign))
+
+	_set_rotation("Spine", Vector3.RIGHT, -0.10 * blend - crouch_amount * 0.12 + air_amount * 0.10)
+	_set_rotation("Chest", Vector3.RIGHT, 0.04 * sin(phase * 2.0) * blend)
+	_set_rotation("Head", Vector3.RIGHT, 0.018 * sin(phase * 0.5))
+	_set_rotation("Neck", Vector3.RIGHT, 0.015 * sin(phase * 0.7))
+	position.y = -0.22 * crouch_amount + (0.018 * sin(phase * 2.0) * blend)
