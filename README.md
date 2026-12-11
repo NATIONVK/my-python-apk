@@ -32,14 +32,15 @@ The first map blockout is a 500m x 500m cyberpunk district featuring:
 This is a playable greybox-style map foundation, not a finished open world. Most buildings are still greybox exteriors; richer interiors, advanced traffic AI, missions and streaming districts are planned for later milestones.
 
 
-## Protagonist Character Prototype 1.0
+## Protagonist Character 1.1
 
-- Replaced the separate arm/leg pivot setup with a named `Skeleton3D` hierarchy and `BoneAttachment3D` rigid-segment attachments, including torso, head, arms, legs, feet and individual finger bones.
-- Added black tactical jacket, inner shirt, cargo-pocket details, utility belt, backpack, gloves, wrist devices, boots, earpiece and face blockout details.
-- Added procedural idle/locomotion posing with crouch and airborne pose blending. This is not a motion-captured animation library.
-- Added crouch input (Ctrl on PC and a touch button on Android), capsule-height adjustment, camera-height adjustment and slower crouch movement.
-- Improved acceleration/deceleration, floor snapping, slope angle and camera-yaw-relative movement while retaining first/third-person switching.
-- The current rig uses rigid bone attachments, not a deforming skinned mesh. High-resolution sculpt, production topology, PBR texture maps, facial blendshapes, authored animation clips and LOD0/1/2 are still outstanding.
+- Added a Blender source generator at `tools/generate_protagonist.py`.
+- Generated and committed a humanoid GLB character with 47 bones, including articulated finger chains, 141 modular mesh parts and 19 named animation clips.
+- Generated LOD0, LOD1 and LOD2 variants. The verified build measured approximately 25,076, 14,432 and 6,917 triangles respectively.
+- Added an editable Blender source project workflow; the asset workflow publishes the GLB variants and source `.blend` into `assets/characters/protagonist/`.
+- Godot loads the generated LOD0 model on non-headless targets and selects imported locomotion/action clips from movement state. A procedural fallback is retained for headless validation.
+- Player controller includes walk, sprint, jump, crouch, camera switching, mouse/touch look, floor snapping and slope configuration.
+- This is a procedural rigged blockout, not a finished photorealistic AAA sculpt. Detailed PBR image textures, continuous skin deformation, facial blendshapes, polished animation, automatic distance-based LOD switching, IK and dedicated first-person arms remain outstanding.
 
 ## Controls
 
@@ -49,6 +50,7 @@ This is a playable greybox-style map foundation, not a finished open world. Most
 | Sprint | Shift | RUN |
 | Jump | Space | JUMP |
 | Camera | V | CAM |
+| Crouch | Ctrl | CROUCH |
 | Look | Mouse | Drag on the right side of the screen |
 
 ## Run the project
@@ -63,7 +65,7 @@ This is a playable greybox-style map foundation, not a finished open world. Most
 1. Map foundation: city layout, roads, buildings, lighting and boundaries. (Complete)
 2. Map detail upgrade: pedestrian crossings, greenery, benches and transit shelters. (Committed)
 3. Expanded environment: central park, facade architecture, neon advertising, metro entrance, river bridge, waterfront and city gates. (Committed)
-4. City life 0.7: ambient pedestrians, low-poly traffic, animated traffic signals, moving metro shuttle, animated river shader and day/night lighting. (Committed)\n5. City life 0.8: pedestrian limb animation, closed-loop turning traffic and pulsing neon billboard text. (Committed; awaiting CI)
+4. City life 0.7: ambient pedestrians, low-poly traffic, animated traffic signals, moving metro shuttle, animated river shader and day/night lighting. (Committed)\n5. City life 0.8: pedestrian limb animation, closed-loop turning traffic and pulsing neon billboard text. (Committed; CI passed)
 6. Player feel: analog mobile joystick, camera tuning and movement polish.
 7. Cyber lab: player home base, terminals and upgrade interface.
 8. Hacking gameplay: fictional network puzzles and mission logic.
@@ -78,9 +80,9 @@ The first release target is a stable single-player prototype. Multiplayer, onlin
 
 ## Validation status
 
-The map generator has been committed to the repository. It still needs to be opened and run in Godot Editor, then tested on Windows and an Android device. No successful gameplay or Android export test is claimed yet.
+Godot project import and headless main-scene smoke checks have passed. Android export CI has also completed successfully in earlier builds. These checks do not replace visual gameplay testing on Windows or a real Android device; no device QA is claimed yet.
 
 
 ## Production protagonist target
 
-The approved production character requirements, asset pipeline, rig/animation expectations, Android budgets and acceptance checks are documented in [`docs/PROTAGONIST_MASTER_SPEC.md`](docs/PROTAGONIST_MASTER_SPEC.md). The asset workspace is `assets/characters/protagonist/`. The current procedural visual remains a temporary gameplay placeholder and is not represented as a finished AAA character.
+The approved production character requirements, generated assets, rig/animation expectations, Android budgets and remaining acceptance checks are documented in [`docs/PROTAGONIST_MASTER_SPEC.md`](docs/PROTAGONIST_MASTER_SPEC.md). The editable source and runtime GLB variants are in `assets/characters/protagonist/`.
