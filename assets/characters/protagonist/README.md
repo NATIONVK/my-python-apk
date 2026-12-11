@@ -28,7 +28,7 @@ The workflow runs Blender headlessly and produces:
 - `HP_Protagonist_LOD1.glb`
 - `HP_Protagonist_LOD2.glb`
 
-The GLB generator creates a modular character blockout, a humanoid armature, rigidly weighted mesh parts and named animation actions for idle, walk, run, sprint, crouch walk, sneak, jump, fall, landing, turns, backward/strafe movement, climb, sit, interact, damage and death. LOD1/LOD2 are decimated export variants. A successful build reported approximately 25,076 / 14,432 / 6,917 triangles for LOD0 / LOD1 / LOD2 respectively. The LOD0 target range is reached at its lower boundary.
+The GLB generator creates a modular character blockout, a humanoid armature, rigidly weighted mesh parts and named animation actions for idle, walk, run, sprint, crouch walk, sneak, jump, fall, landing, turns, backward/strafe movement, climb, sit, interact, damage and death. LOD1/LOD2 are decimated export variants. A successful build reported approximately 27,380 / 15,774 / 7,557 triangles for LOD0 / LOD1 / LOD2 respectively. The LOD0 target range is reached at its lower boundary.
 
 Important quality note: this is a reproducible procedural asset pipeline and a rigged blockout, not a final AAA sculpt. The meshes are modular primitive-derived parts with rigid one-bone weights. The current generator does not create high-resolution skin pores, production retopology, facial blendshapes, realistic cloth simulation, physically authored texture maps or animator-polished motion. LODs are geometric decimation variants and must be visually reviewed. Do not mark the character production-ready until those requirements are fulfilled and real engine/device validation passes.
 
