@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 func _switch_lod(lod_index: int) -> void:
 	if lod_index < 0 or lod_index >= IMPORTED_MODEL_PATHS.size():
 		return
-	var path := IMPORTED_MODEL_PATHS[lod_index]
+	var path: String = IMPORTED_MODEL_PATHS[lod_index]
 	if not ResourceLoader.exists(path):
 		return
 	var packed_model := load(path) as PackedScene
