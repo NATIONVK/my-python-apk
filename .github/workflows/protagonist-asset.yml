@@ -16,12 +16,12 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
       - name: Generate rigged GLB and LOD variants
         run: |
           mkdir -p build/protagonist
-          blender --background --factory-startup --python tools/generate_protagonist.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --factory-startup --python tools/generate_protagonist.py
           test -s build/protagonist/HP_Protagonist_LOD0.glb
           test -s build/protagonist/HP_Protagonist_LOD1.glb
           test -s build/protagonist/HP_Protagonist_LOD2.glb
