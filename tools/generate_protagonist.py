@@ -177,7 +177,12 @@ def build_weighted_tube(name, points, radii, bone_names, material, sides=12):
             angle=2.0*math.pi*side_index/sides
             pos=center+radii[ring_index]*(math.cos(angle)*axis_a+math.sin(angle)*axis_b)
             verts.append(tuple(pos))
-            weights.append({bone_names[ring_index]:1.0})
+            influence={bone_names[ring_index]:0.72}
+            if ring_index>0:
+                influence[bone_names[ring_index-1]]=influence.get(bone_names[ring_index-1],0.0)+0.14
+            if ring_index<len(bone_names)-1:
+                influence[bone_names[ring_index+1]]=influence.get(bone_names[ring_index+1],0.0)+0.14
+            weights.append(influence)
     for ring_index in range(len(points)-1):
         for side_index in range(sides):
             a=ring_index*sides+side_index
@@ -200,6 +205,19 @@ def build_weighted_torso():
             angle=2*math.pi*j/sides
             verts.append((rx*math.cos(angle),ry*math.sin(angle),z))
             weights.append({bone:1.0})
+    # Blend adjacent torso segments around each ring for smoother bending.
+    for ring_index in range(len(rings)):
+        for j in range(sides):
+            idx=ring_index*sides+j
+            current=rings[ring_index][3]
+            blend={current:0.72}
+            if ring_index>0:
+                prev=rings[ring_index-1][3]
+                blend[prev]=blend.get(prev,0.0)+0.14
+            if ring_index<len(rings)-1:
+                nxt=rings[ring_index+1][3]
+                blend[nxt]=blend.get(nxt,0.0)+0.14
+            weights[idx]=blend
     for r in range(len(rings)-1):
         for j in range(sides):
             a=r*sides+j; b=r*sides+(j+1)%sides
@@ -242,6 +260,13 @@ def build_anatomy_base():
                   [.010]+[.009]*(len(points)-1),names,skin,sides=8)
     # Smooth quad-dominant head shell with denser facial rings; facial features remain separate details.
     head=uv("HP_Realistic_Face_Topology",(0,0,1.68),(.112,.102,.142),skin,48,32)
+    # Taper lower jaw toward the chin and subtly broaden the upper cheek/temple region.
+    for vertex in head.data.vertices:
+        z=vertex.co.z
+        taper=0.78+0.22*max(0.0,min(1.0,(z+0.142)/0.284))
+        vertex.co.x*=taper
+        if vertex.co.y < 0:
+            vertex.co.y*=1.035
     bind(head,"Head")
     for poly in head.data.polygons: poly.use_smooth=True
 
@@ -280,7 +305,7 @@ def validate_mesh_bindings(mesh_objects):
 
 # Core body and clothing layers
 build_anatomy_base()
-add(uv("Head_Face",(0,0,1.68),(.115,.105,.145),skin,32,24),"Head")
+# Replaced by the higher-density tapered face shell built in build_anatomy_base().
 add(uv("Hair_Crown",(0,.008,1.775),(.12,.112,.065),hair,24,16),"Head")
 add(uv("Hair_Front",(0,-.092,1.735),(.105,.035,.055),hair,20,12),"Head")
 # Fine, low-profile hair-card strands add visible strand direction without heavy transparency.
