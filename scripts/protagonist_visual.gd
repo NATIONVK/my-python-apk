@@ -10,6 +10,7 @@ const IMPORTED_MODEL_PATHS := [
 ]
 const LOD1_DISTANCE := 18.0
 const LOD2_DISTANCE := 42.0
+const FIRST_PERSON_ARMS_PATH := "res://assets/characters/protagonist/generated/HP_Protagonist_FP_Arms.glb"
 
 var skeleton: Skeleton3D
 var bone_ids: Dictionary = {}
@@ -24,6 +25,9 @@ var current_clip := ""
 var landing_hold := 0.0
 var active_lod := -1
 var lod_check_timer := 0.0
+var first_person_arms: Node3D
+var first_person_animation_player: AnimationPlayer
+var first_person_current_clip := ""
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(IMPORTED_MODEL_PATHS[0]):
@@ -89,6 +93,44 @@ func _switch_lod(lod_index: int) -> void:
 	if previous_model:
 		previous_model.queue_free()
 
+func create_first_person_arms() -> Node3D:
+	if first_person_arms:
+		return first_person_arms
+	if not ResourceLoader.exists(FIRST_PERSON_ARMS_PATH):
+		return null
+	var packed_arms := load(FIRST_PERSON_ARMS_PATH) as PackedScene
+	if packed_arms == null:
+		return null
+	first_person_arms = packed_arms.instantiate() as Node3D
+	if first_person_arms == null:
+		return null
+	first_person_animation_player = _find_animation_player(first_person_arms)
+	if first_person_animation_player:
+		_configure_player_animations(first_person_animation_player)
+		if not current_clip.is_empty():
+			_play_first_person_clip(current_clip)
+	return first_person_arms
+
+func set_first_person(enabled: bool) -> void:
+	if imported_model_active:
+		if imported_model:
+			imported_model.visible = not enabled
+		if first_person_arms:
+			first_person_arms.visible = enabled
+	else:
+		visible = not enabled
+
+func _play_first_person_clip(requested: String, speed: float = 1.0) -> void:
+	if not first_person_animation_player:
+		return
+	var clip_name := _resolve_clip_on(first_person_animation_player, requested)
+	if clip_name.is_empty():
+		return
+	if first_person_current_clip != clip_name:
+		first_person_animation_player.play(clip_name, 0.14)
+		first_person_current_clip = clip_name
+	first_person_animation_player.speed_scale = clampf(speed, 0.65, 1.5)
+
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
 		return node as AnimationPlayer
@@ -98,22 +140,28 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-func _resolve_imported_clip(requested: String) -> String:
-	if not imported_animation_player:
+func _resolve_clip_on(player: AnimationPlayer, requested: String) -> String:
+	if not player:
 		return ""
-	if imported_animation_player.has_animation(requested):
+	if player.has_animation(requested):
 		return requested
-	for clip_name in imported_animation_player.get_animation_list():
+	for clip_name in player.get_animation_list():
 		if clip_name.ends_with(requested):
 			return clip_name
 	return ""
 
-func _configure_imported_animations() -> void:
+func _resolve_imported_clip(requested: String) -> String:
+	return _resolve_clip_on(imported_animation_player, requested)
+
+func _configure_player_animations(player: AnimationPlayer) -> void:
 	var looping := ["HP_Idle", "HP_Walk", "HP_Run", "HP_Sprint", "HP_Crouch_Walk", "HP_Sneak", "HP_Move_Backward", "HP_Strafe_Left", "HP_Strafe_Right", "HP_Fall"]
 	for requested in looping:
-		var clip_name := _resolve_imported_clip(requested)
+		var clip_name := _resolve_clip_on(player, requested)
 		if not clip_name.is_empty():
-			imported_animation_player.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
+			player.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
+
+func _configure_imported_animations() -> void:
+	_configure_player_animations(imported_animation_player)
 
 func _play_imported_clip(requested: String, speed: float = 1.0) -> bool:
 	var clip_name := _resolve_imported_clip(requested)
@@ -123,6 +171,7 @@ func _play_imported_clip(requested: String, speed: float = 1.0) -> bool:
 		imported_animation_player.play(clip_name, 0.18)
 		current_clip = clip_name
 	imported_animation_player.speed_scale = clampf(speed, 0.65, 1.5)
+	_play_first_person_clip(requested, speed)
 	return true
 
 func _material(color: Color, roughness: float = 0.72, metallic: float = 0.0) -> StandardMaterial3D:
