@@ -2,6 +2,10 @@ extends CanvasLayer
 
 const VIRTUAL_JOYSTICK_SCRIPT := preload("res://scripts/virtual_joystick.gd")
 
+var _world_status: Label
+var _dynamic_world: Node
+var _status_refresh := 0.0
+
 func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -30,6 +34,17 @@ func _ready() -> void:
 	touch_hint.add_theme_font_size_override("font_size", 13)
 	root.add_child(touch_hint)
 
+	_world_status = Label.new()
+	_world_status.name = "WorldStatus"
+	_world_status.text = "WORLD  --:--  |  INITIALIZING"
+	_world_status.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_world_status.position = Vector2(-300, 22)
+	_world_status.size = Vector2(280, 52)
+	_world_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_world_status.add_theme_color_override("font_color", Color(0.45, 0.94, 1.0))
+	_world_status.add_theme_font_size_override("font_size", 15)
+	root.add_child(_world_status)
+	_dynamic_world = get_parent().get_node_or_null("DynamicWorld")
 	var mobile_controls := OS.has_feature("mobile")
 	if mobile_controls:
 		_add_virtual_joystick(root, false)
@@ -105,3 +120,16 @@ func _toggle_camera() -> void:
 	var player := get_parent().get_node_or_null("Player")
 	if player and player.has_method("toggle_camera"):
 		player.toggle_camera()
+
+func _process(delta: float) -> void:
+	_status_refresh -= delta
+	if _status_refresh > 0.0 or not is_instance_valid(_world_status):
+		return
+	_status_refresh = 0.5
+	if is_instance_valid(_dynamic_world):
+		var clock: String = _dynamic_world.call("get_clock_text")
+		var period: String = _dynamic_world.call("get_period_name")
+		var weather: String = str(_dynamic_world.get("weather"))
+		_world_status.text = "WORLD  %s  |  %s\n%s" % [clock, period.to_upper(), weather.to_upper()]
+	else:
+		_world_status.text = "WORLD  --:--  |  STATUS UNAVAILABLE"
